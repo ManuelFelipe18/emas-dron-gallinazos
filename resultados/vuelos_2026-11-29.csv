@@ -1,0 +1,244 @@
+fecha_hora,evento,detalle,paquetes_enviados,video_recibido,confirmaciones_8090,tipo_camara
+2026-11-29T09:03:18.140,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T09:04:04.913,despegar,recorrido de 5 tramos,1170,8643,0,2
+2026-11-29T09:04:05.311,tramo,quieto 2 s,1180,8714,0,2
+2026-11-29T09:04:07.315,tramo,adelante 1 s fuerza 40,1230,9087,0,2
+2026-11-29T09:04:08.319,tramo,quieto 2 s,1255,9267,0,2
+2026-11-29T09:04:10.325,tramo,atras 2 s fuerza 25,1305,9684,0,2
+2026-11-29T09:04:12.331,tramo,quieto 2 s,1355,10055,0,2
+2026-11-29T09:04:14.336,aterrizar,toque=10 paquetes,1405,10419,0,2
+2026-11-29T09:04:19.753,recorrido_terminado,,1541,11535,0,2
+2026-11-29T09:04:37.525,cerrar,,1985,13339,0,2
+2026-11-29T09:06:01.180,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:06:20.062,despegar,recorrido de 5 tramos,473,3419,0,2
+2026-11-29T09:06:20.470,tramo,quieto 4 s,483,3494,0,2
+2026-11-29T09:06:24.479,tramo,adelante 1 s fuerza 80,583,4266,0,2
+2026-11-29T09:06:25.482,tramo,quieto 4 s,608,4455,0,2
+2026-11-29T09:06:29.488,tramo,atras 2 s fuerza 60,708,5174,0,2
+2026-11-29T09:06:31.495,tramo,quieto 3 s,758,5501,0,2
+2026-11-29T09:06:32.230,detener_al_cerrar,,777,5647,0,2
+2026-11-29T09:06:33.232,aterrizar,,802,5842,0,2
+2026-11-29T09:06:38.232,cerrar,,927,6791,0,2
+2026-11-29T09:06:47.845,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,11,0,2
+2026-11-29T09:07:25.051,despegar,recorrido de 5 tramos,931,6814,0,2
+2026-11-29T09:07:25.451,tramo,quieto 4 s,941,6887,0,2
+2026-11-29T09:07:29.468,tramo,adelante 1 s fuerza 80,1041,7628,0,2
+2026-11-29T09:07:30.476,tramo,quieto 4 s,1066,7814,0,2
+2026-11-29T09:07:34.494,tramo,atras 2 s fuerza 60,1167,8555,0,2
+2026-11-29T09:07:36.505,tramo,quieto 3 s,1217,8934,0,2
+2026-11-29T09:07:39.517,aterrizar,toque=10 paquetes,1292,9535,0,2
+2026-11-29T09:07:44.897,recorrido_terminado,,1427,10546,0,2
+2026-11-29T09:07:50.958,aterrizar_manual,toque=10 paquetes,1578,11367,0,2
+2026-11-29T09:07:52.299,apagar_manual,,1612,11603,0,2
+2026-11-29T09:07:56.806,apagar_manual,,1724,12457,0,2
+2026-11-29T09:08:07.111,aterrizar_manual,toque=10 paquetes,1982,14339,0,2
+2026-11-29T09:08:19.597,aterrizar_manual,toque=10 paquetes,2294,16731,0,2
+2026-11-29T09:08:34.220,cerrar,,2660,19094,0,2
+2026-11-29T09:19:33.315,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:20:55.175,despegar,recorrido de 7 tramos,2047,7931,0,2
+2026-11-29T09:20:55.566,tramo,quieto 2 s,2057,8004,0,2
+2026-11-29T09:20:57.572,tramo,subir 1 s fuerza 30,2107,8390,0,2
+2026-11-29T09:20:58.580,tramo,adelante 3 s fuerza 70,2132,8576,0,2
+2026-11-29T09:20:59.105,detener_al_cerrar,,2145,8685,0,2
+2026-11-29T09:21:00.107,aterrizar,,2170,8875,0,2
+2026-11-29T09:21:05.108,cerrar,,2295,9847,0,2
+2026-11-29T09:21:15.604,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,7,0,2
+2026-11-29T09:21:33.531,despegar,recorrido de 7 tramos,449,3373,0,2
+2026-11-29T09:21:33.932,tramo,quieto 2 s,459,3450,0,2
+2026-11-29T09:21:35.937,tramo,subir 1 s fuerza 30,509,3814,0,2
+2026-11-29T09:21:36.939,tramo,adelante 3 s fuerza 70,534,3996,0,2
+2026-11-29T09:21:39.944,tramo,quieto 2 s,609,4554,0,2
+2026-11-29T09:21:41.966,tramo,bajar 1 s fuerza 30,659,4986,0,2
+2026-11-29T09:21:42.988,tramo,atras 2 s fuerza 70,685,5216,0,2
+2026-11-29T09:21:44.992,tramo,quieto 3 s,735,5626,0,2
+2026-11-29T09:21:48.003,aterrizar,toque=10 paquetes,810,6263,0,2
+2026-11-29T09:21:51.115,apagar_manual,,888,6855,0,2
+2026-11-29T09:21:53.373,recorrido_terminado,,945,7056,0,2
+2026-11-29T09:22:03.322,aterrizar_manual,toque=10 paquetes,1193,8955,0,2
+2026-11-29T09:22:26.323,aterrizar_manual,toque=10 paquetes,1768,13471,0,2
+2026-11-29T09:22:48.882,cerrar,,2332,15251,0,2
+2026-11-29T09:24:45.522,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:24:54.605,cerrar,,228,0,0,0
+2026-11-29T09:25:08.717,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:25:19.532,cerrar,,271,1213,0,2
+2026-11-29T09:25:27.852,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,12,0,2
+2026-11-29T09:25:54.548,despegar,recorrido de 8 tramos,668,4998,0,2
+2026-11-29T09:25:54.937,tramo,quieto 2 s,678,5071,0,2
+2026-11-29T09:25:56.949,tramo,subir 2 s fuerza 30,728,5447,0,2
+2026-11-29T09:25:58.961,tramo,adelante 3 s fuerza 70,778,5831,0,2
+2026-11-29T09:26:01.976,tramo,izquierda 3 s fuerza 70,854,6437,0,2
+2026-11-29T09:26:04.992,tramo,quieto 3 s,929,7009,0,2
+2026-11-29T09:26:05.401,apagar_manual,,939,7091,0,2
+2026-11-29T09:26:06.403,recorrido_terminado,,964,7232,0,2
+2026-11-29T09:26:17.316,apagar_manual,,1237,9189,0,2
+2026-11-29T09:26:38.041,cerrar,,1755,10345,0,2
+2026-11-29T09:29:33.609,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,8,0,2
+2026-11-29T09:29:47.880,despegar,recorrido de 8 tramos,357,2640,0,2
+2026-11-29T09:29:48.257,tramo,quieto 2 s,367,2713,0,2
+2026-11-29T09:29:50.264,tramo,subir 2 s fuerza 30,417,3088,0,2
+2026-11-29T09:29:52.270,tramo,adelante 2 s fuerza 70,467,3461,0,2
+2026-11-29T09:29:54.275,tramo,izquierda 1 s fuerza 70,517,3840,0,2
+2026-11-29T09:29:55.298,tramo,quieto 3 s,543,4023,0,2
+2026-11-29T09:29:58.305,tramo,atras 3 s fuerza 100,618,4610,0,2
+2026-11-29T09:30:01.312,tramo,derecha 2 s fuerza 70,693,5182,0,2
+2026-11-29T09:30:03.335,tramo,quieto 3 s,744,5553,0,2
+2026-11-29T09:30:06.339,aterrizar,toque=10 paquetes,819,6158,0,2
+2026-11-29T09:30:10.413,apagar_manual,,921,7021,0,2
+2026-11-29T09:30:11.737,recorrido_terminado,,954,7312,0,2
+2026-11-29T09:30:39.651,aterrizar_manual,toque=10 paquetes,1652,9604,0,2
+2026-11-29T09:30:40.265,cerrar,,1667,9604,0,2
+2026-11-29T09:33:10.206,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:33:18.464,cerrar,,207,0,0,0
+2026-11-29T09:33:30.859,conectar,ip=192.168.4.153 tipo_camara=sin_respuesta formato=8 bytes trim_pitch=-60 trim_roll=-12,0,0,0,0
+2026-11-29T09:33:48.244,aterrizar_manual,,435,0,0,0
+2026-11-29T09:33:51.556,aterrizar_manual,,518,0,0,0
+2026-11-29T09:33:56.825,cerrar,,650,0,0,0
+2026-11-29T09:34:14.057,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T09:34:25.765,aterrizar_manual,toque=10 paquetes,293,2133,0,2
+2026-11-29T09:34:41.322,aterrizar_manual,toque=10 paquetes,682,5009,0,2
+2026-11-29T09:34:43.399,apagar_manual,,734,5402,0,2
+2026-11-29T09:34:51.479,cerrar,,936,6923,0,2
+2026-11-29T09:35:49.842,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T09:36:02.762,aterrizar_manual,toque=10 paquetes,323,2390,0,2
+2026-11-29T09:36:15.396,aterrizar_manual,toque=10 paquetes,639,4860,0,2
+2026-11-29T09:36:18.051,apagar_manual,,706,5358,0,2
+2026-11-29T09:36:29.890,aterrizar_manual,toque=10 paquetes,1002,7951,0,2
+2026-11-29T09:36:31.102,apagar_manual,,1032,8150,0,2
+2026-11-29T09:36:47.823,despegar,recorrido de 8 tramos,1450,11250,0,2
+2026-11-29T09:36:48.202,tramo,quieto 2 s,1460,11318,0,2
+2026-11-29T09:36:50.223,tramo,subir 1 s fuerza 30,1510,11685,0,2
+2026-11-29T09:36:51.225,tramo,adelante 3 s fuerza 70,1535,11864,0,2
+2026-11-29T09:36:54.227,tramo,izquierda 2 s fuerza 70,1610,12428,0,2
+2026-11-29T09:36:56.230,tramo,quieto 2 s,1660,12847,0,2
+2026-11-29T09:36:58.251,tramo,atras 5 s fuerza 100,1711,13230,0,2
+2026-11-29T09:37:03.253,tramo,derecha 3 s fuerza 70,1836,14385,0,2
+2026-11-29T09:37:06.256,tramo,quieto 3 s,1911,15070,0,2
+2026-11-29T09:37:06.664,aterrizar_manual,toque=10 paquetes,1921,15156,0,2
+2026-11-29T09:37:07.042,recorrido_terminado,,1931,15231,0,2
+2026-11-29T09:37:17.705,apagar_manual,,2197,17649,0,2
+2026-11-29T09:37:21.412,apagar_manual,,2290,18276,0,2
+2026-11-29T09:37:24.883,aterrizar_manual,toque=10 paquetes,2377,18835,0,2
+2026-11-29T09:37:25.484,apagar_manual,,2392,18936,0,2
+2026-11-29T09:37:28.122,apagar_manual,,2458,19348,0,2
+2026-11-29T09:37:29.125,cerrar,,2483,19505,0,2
+2026-11-29T09:38:57.703,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T09:39:10.574,despegar,recorrido de 10 tramos,322,2374,0,2
+2026-11-29T09:39:10.951,tramo,quieto 2 s,332,2448,0,2
+2026-11-29T09:39:12.956,tramo,subir 1 s fuerza 50,382,2812,0,2
+2026-11-29T09:39:13.961,tramo,adelante 3 s fuerza 70,407,2997,0,2
+2026-11-29T09:39:16.973,tramo,quieto 2 s,482,3544,0,2
+2026-11-29T09:39:18.981,tramo,izquierda 3 s fuerza 70,532,3928,0,2
+2026-11-29T09:39:21.996,tramo,quieto 2 s,608,4547,0,2
+2026-11-29T09:39:24.003,tramo,atras 10 s fuerza 100,658,4942,0,2
+2026-11-29T09:39:34.016,tramo,quieto 2 s,908,7238,0,2
+2026-11-29T09:39:36.022,tramo,derecha 3 s fuerza 70,959,7717,0,2
+2026-11-29T09:39:39.025,tramo,quieto 3 s,1034,8364,0,2
+2026-11-29T09:39:39.052,aterrizar_manual,toque=10 paquetes,1034,8371,0,2
+2026-11-29T09:39:39.429,recorrido_terminado,,1044,8444,0,2
+2026-11-29T09:39:40.380,apagar_manual,,1068,8621,0,2
+2026-11-29T09:39:41.382,apagar_manual,,1093,8796,0,2
+2026-11-29T09:39:54.423,cerrar,,1419,11038,0,2
+2026-11-29T09:51:01.475,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,10,0,2
+2026-11-29T09:51:20.974,despegar,recorrido de 9 tramos,488,3477,0,2
+2026-11-29T09:51:21.364,tramo,quieto 2 s,498,3544,0,2
+2026-11-29T09:51:23.367,tramo,subir 1 s fuerza 50,548,3930,0,2
+2026-11-29T09:51:24.390,tramo,adelante 3 s fuerza 70,573,4120,0,2
+2026-11-29T09:51:27.407,tramo,quieto 1.5 s,649,4625,0,2
+2026-11-29T09:51:28.917,tramo,girar_izquierda 1 s fuerza 70,687,4883,0,2
+2026-11-29T09:51:29.919,tramo,quieto 1 s,712,5056,0,2
+2026-11-29T09:51:30.941,tramo,adelante 3 s fuerza 70,737,5209,0,2
+2026-11-29T09:51:33.960,tramo,quieto 1.5 s,813,5770,0,2
+2026-11-29T09:51:35.473,tramo,girar_izquierda 1 s fuerza 70,850,6065,0,2
+2026-11-29T09:51:36.494,aterrizar,toque=10 paquetes,876,6243,0,2
+2026-11-29T09:51:41.884,recorrido_terminado,,1011,7264,0,2
+2026-11-29T09:51:54.731,cerrar,,1332,9767,0,2
+2026-11-29T09:52:44.031,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,10,0,2
+2026-11-29T09:53:06.000,despegar,recorrido de 18 tramos,550,967,0,2
+2026-11-29T09:53:06.400,tramo,quieto 2 s,560,1045,0,2
+2026-11-29T09:53:08.404,tramo,subir 1 s fuerza 50,610,1416,0,2
+2026-11-29T09:53:09.426,tramo,adelante 3 s fuerza 70,635,1621,0,2
+2026-11-29T09:53:12.434,tramo,quieto 1.5 s,711,2212,0,2
+2026-11-29T09:53:13.943,tramo,girar_izquierda 1 s fuerza 70,748,2541,0,2
+2026-11-29T09:53:14.945,tramo,quieto 1 s,773,2745,0,2
+2026-11-29T09:53:15.950,tramo,adelante 3 s fuerza 70,798,2897,0,2
+2026-11-29T09:53:18.953,tramo,quieto 1.5 s,874,3477,0,2
+2026-11-29T09:53:20.468,tramo,girar_izquierda 1 s fuerza 70,911,3784,0,2
+2026-11-29T09:53:21.471,tramo,quieto 1 s,937,3973,0,2
+2026-11-29T09:53:22.474,tramo,adelante 3 s fuerza 70,962,4122,0,2
+2026-11-29T09:53:23.727,aterrizar_manual,toque=10 paquetes,993,4323,0,2
+2026-11-29T09:53:24.119,apagar_manual,,1003,4404,0,2
+2026-11-29T09:53:24.119,recorrido_terminado,,1003,4404,0,2
+2026-11-29T09:53:25.121,apagar_manual,,1028,4591,0,2
+2026-11-29T09:53:26.124,apagar_manual,,1053,4809,0,2
+2026-11-29T09:53:27.127,apagar_manual,,1078,5045,0,2
+2026-11-29T09:53:28.130,apagar_manual,,1103,5263,0,2
+2026-11-29T09:53:29.133,apagar_manual,,1128,5431,0,2
+2026-11-29T09:54:05.921,despegar,recorrido de 18 tramos,2048,11831,0,2
+2026-11-29T09:54:06.310,tramo,quieto 2 s,2058,11894,0,2
+2026-11-29T09:54:08.316,tramo,subir 1 s fuerza 50,2108,12228,0,2
+2026-11-29T09:54:09.318,tramo,adelante 3 s fuerza 70,2133,12408,0,2
+2026-11-29T09:54:12.323,tramo,quieto 1.5 s,2208,13000,0,2
+2026-11-29T09:54:13.841,tramo,girar_izquierda 1 s fuerza 70,2246,13320,0,2
+2026-11-29T09:54:14.861,tramo,quieto 1 s,2271,13518,0,2
+2026-11-29T09:54:15.883,tramo,adelante 3 s fuerza 70,2297,13682,0,2
+2026-11-29T09:54:18.891,tramo,quieto 1.5 s,2372,14230,0,2
+2026-11-29T09:54:20.409,tramo,girar_izquierda 1 s fuerza 70,2410,14517,0,2
+2026-11-29T09:54:21.337,aterrizar_manual,toque=10 paquetes,2433,14679,0,2
+2026-11-29T09:54:21.714,recorrido_terminado,,2443,14737,0,2
+2026-11-29T09:54:34.187,aterrizar_manual,toque=10 paquetes,2755,16843,0,2
+2026-11-29T09:54:35.144,apagar_manual,,2779,16974,0,2
+2026-11-29T09:55:09.795,cerrar,,3645,21375,0,2
+2026-11-29T09:57:01.724,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,10,0,2
+2026-11-29T09:57:27.157,despegar,recorrido de 18 tramos,636,4624,0,2
+2026-11-29T09:57:27.526,tramo,quieto 2 s,646,4687,0,2
+2026-11-29T09:57:29.532,tramo,subir 1 s fuerza 50,696,5107,0,2
+2026-11-29T09:57:30.536,tramo,adelante 3 s fuerza 70,721,5342,0,2
+2026-11-29T09:57:33.539,tramo,quieto 1.5 s,796,5893,0,2
+2026-11-29T09:57:35.055,tramo,girar_izquierda 1 s fuerza 70,834,6165,0,2
+2026-11-29T09:57:36.077,tramo,quieto 1 s,859,6346,0,2
+2026-11-29T09:57:37.081,tramo,adelante 3 s fuerza 70,884,6541,0,2
+2026-11-29T09:57:40.087,tramo,quieto 1.5 s,960,7088,0,2
+2026-11-29T09:57:41.598,tramo,girar_izquierda 1 s fuerza 70,997,7370,0,2
+2026-11-29T09:57:42.621,tramo,quieto 1 s,1023,7561,0,2
+2026-11-29T09:57:43.643,tramo,adelante 3 s fuerza 70,1049,7745,0,2
+2026-11-29T09:57:45.907,aterrizar_manual,toque=10 paquetes,1105,8122,0,2
+2026-11-29T09:57:46.285,recorrido_terminado,,1115,8191,0,2
+2026-11-29T09:58:38.502,cerrar,,2420,16955,0,2
+2026-11-29T10:00:22.338,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T10:00:39.288,despegar,recorrido de 18 tramos,424,3074,0,2
+2026-11-29T10:00:39.664,tramo,quieto 2 s,434,3142,0,2
+2026-11-29T10:00:41.670,tramo,subir 1 s fuerza 50,484,3510,0,2
+2026-11-29T10:00:42.675,tramo,adelante 3 s fuerza 70,509,3677,0,2
+2026-11-29T10:00:45.685,tramo,quieto 1.5 s,584,4212,0,2
+2026-11-29T10:00:47.199,tramo,girar_izquierda 1 s fuerza 70,622,4456,0,2
+2026-11-29T10:00:48.202,tramo,quieto 1 s,647,4615,0,2
+2026-11-29T10:00:49.208,tramo,adelante 3 s fuerza 70,672,4782,0,2
+2026-11-29T10:00:49.266,detener_al_cerrar,toque=10 paquetes,674,4792,0,2
+2026-11-29T10:00:49.661,recorrido_terminado,,684,4863,0,2
+2026-11-29T10:00:54.662,cerrar,,809,5768,0,2
+2026-11-29T10:01:02.542,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,8,0,2
+2026-11-29T10:01:16.083,despegar,recorrido de 18 tramos,339,2610,0,2
+2026-11-29T10:01:16.469,tramo,quieto 2 s,349,2686,0,2
+2026-11-29T10:01:18.475,tramo,subir 1 s fuerza 50,399,3068,0,2
+2026-11-29T10:01:19.482,tramo,adelante 3 s fuerza 70,424,3257,0,2
+2026-11-29T10:01:22.492,tramo,quieto 1.5 s,499,3812,0,2
+2026-11-29T10:01:24.009,tramo,girar_izquierda 1 s fuerza 70,537,4106,0,2
+2026-11-29T10:01:25.013,tramo,quieto 1 s,562,4298,0,2
+2026-11-29T10:01:26.018,tramo,adelante 3 s fuerza 70,587,4495,0,2
+2026-11-29T10:01:26.815,detener_al_cerrar,toque=10 paquetes,607,4643,0,2
+2026-11-29T10:01:27.192,recorrido_terminado,,617,4707,0,2
+2026-11-29T10:01:32.192,cerrar,,742,5642,0,2
+2026-11-29T10:02:01.329,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,9,0,2
+2026-11-29T10:02:27.365,cerrar,,651,4891,0,2
+2026-11-29T10:03:53.010,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,8,0,2
+2026-11-29T10:04:00.589,aterrizar_manual,toque=10 paquetes,190,1422,0,2
+2026-11-29T10:04:04.556,apagar_manual,,289,2133,0,2
+2026-11-29T10:04:45.806,despegar,recorrido de 18 tramos,1320,10002,0,2
+2026-11-29T10:04:46.173,tramo,quieto 2 s,1330,10068,0,2
+2026-11-29T10:04:48.181,tramo,subir 1 s fuerza 50,1380,10444,0,2
+2026-11-29T10:04:49.186,tramo,adelante 3 s fuerza 70,1405,10626,0,2
+2026-11-29T10:04:52.200,tramo,quieto 1.5 s,1480,11209,0,2
+2026-11-29T10:04:53.717,tramo,girar_izquierda 1 s fuerza 70,1518,11465,0,2
+2026-11-29T10:04:54.458,apagar_manual,,1537,11602,0,2
+2026-11-29T10:04:55.461,recorrido_terminado,,1562,11780,0,2
+2026-11-29T10:05:48.370,cerrar,,2885,14821,0,2

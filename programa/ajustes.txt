@@ -1,0 +1,2 @@
+trim_pitch=-93
+trim_roll= 5

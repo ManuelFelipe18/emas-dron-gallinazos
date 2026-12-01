@@ -1,0 +1,38 @@
+fecha_hora,evento,detalle,paquetes_enviados,video_recibido,confirmaciones_8090,tipo_camara
+2026-11-25T22:43:00.271,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,8,0,2
+2026-11-25T22:43:18.315,aterrizar_manual,toque=10 paquetes,452,3343,0,2
+2026-11-25T22:43:37.480,aterrizar_manual,toque=10 paquetes,931,6863,0,2
+2026-11-25T22:43:48.753,aterrizar_manual,toque=10 paquetes,1212,8928,0,2
+2026-11-25T22:44:18.749,aterrizar_manual,toque=10 paquetes,1962,14441,0,2
+2026-11-25T22:44:25.994,aterrizar_manual,toque=10 paquetes,2143,15776,0,2
+2026-11-25T22:44:33.678,aterrizar_manual,toque=10 paquetes,2336,17163,0,2
+2026-11-25T22:44:43.323,aterrizar_manual,toque=10 paquetes,2577,18897,0,2
+2026-11-25T22:45:07.493,aterrizar_manual,toque=10 paquetes,3181,21706,0,2
+2026-11-25T22:45:14.927,aterrizar_manual,toque=10 paquetes,3367,23146,0,2
+2026-11-25T22:45:59.299,aterrizar_manual,toque=10 paquetes,4476,31354,0,2
+2026-11-25T22:46:04.886,aterrizar_manual,toque=10 paquetes,4616,32372,0,2
+2026-11-25T22:46:31.589,aterrizar_manual,toque=10 paquetes,5283,34610,0,2
+2026-11-25T22:47:14.574,aterrizar_manual,toque=10 paquetes,6358,42738,0,2
+2026-11-25T22:47:19.175,aterrizar_manual,toque=10 paquetes,6473,43582,0,2
+2026-11-25T22:47:22.858,apagar_manual,,6565,44261,0,2
+2026-11-25T22:47:26.852,aterrizar_manual,toque=10 paquetes,6665,44991,0,2
+2026-11-25T22:47:48.797,aterrizar_manual,toque=10 paquetes,7213,47517,0,2
+2026-11-25T22:48:46.578,despegar,recorrido de 5 tramos,8658,57091,0,2
+2026-11-25T22:48:46.964,tramo,quieto 2 s,8668,57170,0,2
+2026-11-25T22:48:48.980,tramo,adelante 0.7 s fuerza 25,8718,57554,0,2
+2026-11-25T22:48:49.699,tramo,quieto 1 s,8736,57691,0,2
+2026-11-25T22:48:50.716,tramo,atras 0.7 s fuerza 25,8761,57889,0,2
+2026-11-25T22:48:51.435,tramo,quieto 1 s,8779,58026,0,2
+2026-11-25T22:48:52.439,aterrizar,toque=10 paquetes,8804,58208,0,2
+2026-11-25T22:48:57.854,recorrido_terminado,,8940,59199,0,2
+2026-11-25T22:49:11.026,cerrar,,9269,61631,0,2
+2026-11-25T22:49:27.952,conectar,ip=192.168.4.153 tipo_camara=2 formato=20 bytes trim_pitch=-60 trim_roll=-12,0,10,0,2
+2026-11-25T22:49:38.424,despegar,recorrido de 5 tramos,262,1943,0,2
+2026-11-25T22:49:38.800,tramo,quieto 2 s,272,2013,0,2
+2026-11-25T22:49:40.807,tramo,adelante 0.7 s fuerza 25,322,2380,0,2
+2026-11-25T22:49:41.521,tramo,quieto 1 s,340,2509,0,2
+2026-11-25T22:49:42.543,tramo,atras 0.7 s fuerza 25,365,2696,0,2
+2026-11-25T22:49:43.256,tramo,quieto 1 s,383,2824,0,2
+2026-11-25T22:49:44.260,aterrizar,toque=10 paquetes,408,3009,0,2
+2026-11-25T22:49:49.641,recorrido_terminado,,543,3990,0,2
+2026-11-25T22:50:48.409,cerrar,,2012,8059,0,2

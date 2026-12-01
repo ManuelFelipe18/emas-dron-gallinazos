@@ -1,0 +1,18 @@
+# RECORRIDO que hace el dron cada vez que la camara confirma un gallinazo.
+# Lo escribe la plataforma (5_PLATAFORMA_DRON); tambien se puede editar a mano con el Bloc de notas.
+#
+# Una linea por tramo:   movimiento   segundos   fuerza
+#   movimiento: adelante, atras, izquierda, derecha, subir, bajar, quieto,
+#               girar_izquierda, girar_derecha  (gira sobre si mismo)
+#   segundos:   cuanto dura el tramo (de 0 a 10)
+#   fuerza:     cuanto se corre la palanca, de 0 a 100 (100 = al tope). "quieto" no la usa.
+# La fuerza se suma al trim de ajustes.txt, que es lo que lo mantiene quieto.
+# Recorrido: barrido_lateral
+
+quieto           3
+izquierda        1.5   60
+quieto           1.5
+derecha          3     60
+quieto           1.5
+izquierda        1.5   60
+quieto           2

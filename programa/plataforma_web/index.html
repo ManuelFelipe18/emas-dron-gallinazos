@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMAS · Control del dron</title>
+<!--
+  Página de la plataforma del dron EMAS. La sirve programa/plataforma.py en http://localhost:8765.
+  Solo dibuja y manda órdenes; la lógica de vuelo está en plataforma.py y en dron/dron_wifi_cam.py.
+  - Cada 0,4 s pide GET /api/estado y redibuja todo (función ciclo).
+  - Cada botón es un POST /api/...: conectar, volar, despegar, aterrizar, emergencia, camara, auto, trim...
+  - Control manual: mientras haya teclas presionadas manda POST /api/palancas cada 100 ms; si deja de
+    mandar, el servidor devuelve las palancas al trim a los 0,35 s (hombre muerto).
+  - Pestañas: Operación, Recorridos (editor y biblioteca), Historial, Ajustes y Ayuda.
+-->
+<style>
+:root{
+  --fondo:#0b1117; --panel:#121a22; --panel2:#17212b; --borde:#233140; --borde2:#2d3e50;
+  --texto:#e6edf3; --suave:#8b9bab; --tenue:#5d6d7d;
+  --verde:#2ecc8f; --verde-o:#123b2d; --azul:#4aa8ff; --azul-o:#11304d; --violeta:#a78bfa; --violeta-o:#2a2148;
+  --ambar:#f5b544; --ambar-o:#3d2d10; --rojo:#ff5c5c; --rojo-o:#4a1717; --gris:#6b7b8b;
+  --radio:14px; --sombra:0 8px 28px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:"Cascadia Mono",Consolas,"SF Mono",monospace;font-variant-numeric:tabular-nums}
+/* ---------- cabecera ---------- */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:12px 22px;
+  background:linear-gradient(180deg,#0e161e,#0b1117);border-bottom:1px solid var(--borde)}
+.marca{display:flex;align-items:center;gap:12px;min-width:230px}
+.marca .logo{width:38px;height:38px}
+.marca b{display:block;font-size:16px;letter-spacing:.3px}
+.marca small{color:var(--suave);font-size:12px}
+nav{display:flex;gap:4px;background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:4px}
+nav button{border:0;background:none;padding:7px 15px;border-radius:9px;color:var(--suave);cursor:pointer;font-weight:600}
+nav button:hover{color:var(--texto)}
+nav button.activa{background:var(--panel2);color:var(--texto);box-shadow:inset 0 0 0 1px var(--borde2)}
+.chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--panel);
+  border:1px solid var(--borde);font-size:12.5px;color:var(--suave);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--gris);display:inline-block}
+.chip.ok i{background:var(--verde);box-shadow:0 0 8px var(--verde)} .chip.ok{color:var(--texto)}
+.chip.mal i{background:var(--rojo);box-shadow:0 0 8px var(--rojo)} .chip.mal{color:#ffb3b3}
+.chip.aviso i{background:var(--ambar);box-shadow:0 0 8px var(--ambar)} .chip.aviso{color:var(--texto)}
+.btn-paro{border:0;background:var(--rojo);color:#fff;font-weight:800;letter-spacing:.4px;padding:9px 16px;border-radius:11px;
+  cursor:pointer;box-shadow:0 0 0 3px var(--rojo-o);display:flex;gap:8px;align-items:center}
+.btn-paro:hover{filter:brightness(1.1)}
+/* ---------- estructura ---------- */
+main{padding:20px 22px 48px;max-width:1500px;margin:0 auto}
+.vista{display:none} .vista.activa{display:block}
+.grid{display:grid;gap:18px}
+.g-op{grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr)}
+.g-rec{grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr)}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1150px){.g-op,.g-rec,.g-2{grid-template-columns:1fr}.g-kpi{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1250px){header{flex-wrap:wrap}.chips{order:3;width:100%;justify-content:flex-start;margin-left:0}}
+.card{background:var(--panel);border:1px solid var(--borde);border-radius:var(--radio);padding:16px 18px;box-shadow:var(--sombra)}
+.card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h2 .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+.card .sub{color:var(--suave);font-size:12.5px;margin:0 0 14px}
+.col{display:flex;flex-direction:column;gap:18px}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sep{flex:1}
+/* ---------- botones y controles ---------- */
+.btn{border:1px solid var(--borde2);background:var(--panel2);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600;
+  display:inline-flex;align-items:center;gap:8px;transition:.12s;white-space:nowrap}
+.btn:not(.prim):not(.azul):not(.ambar):not(.rojo):hover:not(:disabled){border-color:#3c5268;background:#1c2834}
+.btn.prim:hover:not(:disabled),.btn.azul:hover:not(:disabled),.btn.ambar:hover:not(:disabled),.btn.rojo:hover:not(:disabled){filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.prim{background:var(--verde);border-color:var(--verde);color:#062016}
+.btn.azul{background:var(--azul);border-color:var(--azul);color:#04172a}
+.btn.ambar{background:var(--ambar);border-color:var(--ambar);color:#2a1b02}
+.btn.rojo{background:var(--rojo-o);border-color:#7a2a2a;color:#ffb3b3}
+.btn.grande{padding:13px 12px;font-size:15px;justify-content:center;border-radius:12px}
+.btn.mini{padding:4px 8px;font-size:12px;border-radius:8px;gap:5px}
+.btn.mini svg.i{width:14px;height:14px}
+.kbd{font:11px/1 "Cascadia Mono",Consolas,monospace;padding:3px 6px;border-radius:6px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18)}
+input[type=text],input[type=number],select{background:#0d141b;border:1px solid var(--borde2);border-radius:9px;padding:7px 10px;outline:none}
+input[type=number]{width:82px}
+input:focus,select:focus{border-color:var(--azul)}
+input[type=range]{accent-color:var(--verde);width:100%}
+label.campo{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--suave)}
+label.campo b{color:var(--texto)}
+.interruptor{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-weight:600}
+.interruptor input{display:none}
+.interruptor .riel{width:44px;height:24px;border-radius:999px;background:#2a3846;position:relative;transition:.15s;flex:none}
+.interruptor .riel::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfd8e0;transition:.15s}
+.interruptor input:checked+.riel{background:var(--verde)}
+.interruptor input:checked+.riel::after{left:23px;background:#fff}
+.segmento{display:inline-flex;background:#0d141b;border:1px solid var(--borde2);border-radius:10px;padding:3px}
+.segmento button{border:0;background:none;padding:5px 12px;border-radius:8px;cursor:pointer;color:var(--suave);font-weight:600;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.segmento button.activa{background:var(--panel2);color:var(--texto);box-shadow:inset 0 0 0 1px var(--borde2)}
+/* ---------- contadores ---------- */
+.contadores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
+@media (max-width:1150px){.contadores{grid-template-columns:repeat(2,1fr)}}
+.contador{display:flex;gap:14px;align-items:center;padding:14px 16px}
+.contador .c-ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none}
+.contador .c-ico svg.i{width:24px;height:24px}
+.contador small{color:var(--suave);font-size:12px;display:block}
+.contador b{font-size:30px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.contador .mas{color:var(--suave);font-size:12px}
+.contador .mas b{display:inline;font-size:12px;color:var(--texto)}
+.contador.sube b.n{animation:sube .9s ease-out}
+@keyframes sube{0%{color:var(--verde);transform:scale(1.18)}100%{transform:scale(1)}}
+/* ---------- cámara ---------- */
+.video{position:relative;aspect-ratio:16/10;background:#05090d;border-radius:12px;overflow:hidden;border:1px solid var(--borde)}
+.video img{width:100%;height:100%;object-fit:contain;display:block}
+.video .vacio{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--tenue);padding:20px}
+.video .vacio svg.i{width:52px;height:52px;opacity:.55;margin:0 auto 10px;display:block;stroke-width:1.5}
+.etiquetas{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.etq{background:rgba(5,9,13,.78);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.12);padding:4px 10px;border-radius:8px;font-size:12.5px}
+.etq.senal{background:var(--rojo);border-color:var(--rojo);font-weight:800;animation:pulso .8s infinite alternate}
+@keyframes pulso{from{opacity:1}to{opacity:.55}}
+.auto-caja{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--borde)}
+.auto-caja.on{border-color:var(--verde);background:linear-gradient(90deg,var(--verde-o),var(--panel2))}
+/* ---------- vuelo ---------- */
+.estado-grande{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:var(--panel2);border:1px solid var(--borde);margin-bottom:12px}
+.estado-grande .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#1e2a36;color:var(--suave);flex:none}
+.estado-grande .ico svg.i{width:24px;height:24px}
+.estado-grande b{font-size:17px;letter-spacing:.2px;display:block}
+.estado-grande small{color:var(--suave)}
+.estado-grande.aire{border-color:var(--ambar)} .estado-grande.aire .ico{background:var(--ambar-o);color:var(--ambar)}
+.estado-grande.rec{border-color:var(--azul)} .estado-grande.rec .ico{background:var(--azul-o);color:var(--azul)}
+.estado-grande.listo .ico{background:var(--verde-o);color:var(--verde)}
+.estado-grande.mal{border-color:#6b2a2a} .estado-grande.mal .ico{background:var(--rojo-o);color:var(--rojo)}
+.metricas{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--suave);margin:-2px 0 12px 2px}
+.metricas b{color:var(--texto)}
+.botonera{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.botonera .full{grid-column:1/-1}
+.progreso{margin-top:12px;display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto}
+.paso{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 9px;border-radius:9px;background:#0f161d;font-size:13px;position:relative;overflow:hidden}
+.paso .barra{position:absolute;left:0;top:0;bottom:0;background:rgba(74,168,255,.16);width:0;transition:width .35s linear}
+.paso.hecho{opacity:.5} .paso.actual{outline:1px solid var(--azul)}
+.paso > *{position:relative}
+.sticks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stick{background:#0d141b;border:1px solid var(--borde);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--suave)}
+.stick svg{width:100%;max-width:112px;display:block;margin:0 auto 6px}
+.mov-ico{width:24px;height:24px;border-radius:7px;display:inline-grid;place-items:center;flex:none}
+.mov-ico svg.i{width:15px;height:15px;stroke-width:2.4}
+/* ---------- manual ---------- */
+.teclado{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.cruz{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:6px;justify-content:center}
+.tecla{border:1px solid var(--borde2);background:var(--panel2);border-radius:10px;display:grid;place-items:center;cursor:pointer;user-select:none;
+  font-weight:700;font-size:14px;transition:.08s;touch-action:none;line-height:1.1;text-align:center}
+.tecla small{display:block;font-size:10px;color:var(--suave);font-weight:500}
+.tecla.on{background:var(--verde);border-color:var(--verde);color:#062016}
+.tecla.on small{color:#062016}
+.cruz .h{visibility:hidden}
+.cruz-titulo{text-align:center;color:var(--suave);font-size:12px;margin-bottom:8px}
+.bloqueo{opacity:.4;pointer-events:none}
+.atajos{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--suave)}
+/* ---------- registro ---------- */
+.log{font:12.5px/1.5 "Cascadia Mono",Consolas,monospace;max-height:230px;overflow:auto;background:#0a1016;border:1px solid var(--borde);border-radius:10px;padding:8px 10px}
+.log div{white-space:pre-wrap} .log .t{color:var(--tenue)}
+.log .ok{color:var(--verde)} .log .error{color:var(--rojo)} .log .vuelo{color:var(--ambar)} .log .deteccion{color:var(--azul)}
+/* ---------- editor de recorridos ---------- */
+.agregar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.mov-chip{border:1px solid var(--borde2);background:var(--panel2);border-radius:999px;padding:4px 11px 4px 5px;cursor:pointer;font-size:12.5px;display:inline-flex;gap:7px;align-items:center}
+.mov-chip:hover{border-color:#41576d;background:#1c2834}
+.tabla-tramos{display:flex;flex-direction:column;gap:6px;max-height:500px;overflow:auto;padding-right:2px}
+.tramo{display:grid;grid-template-columns:24px 26px 150px 92px minmax(120px,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;background:var(--panel2);border:1px solid var(--borde)}
+.tramo .n{color:var(--tenue);font-weight:700;text-align:center}
+.tramo select{width:100%}
+.tramo .fuerza{display:flex;gap:8px;align-items:center}
+.tramo .fuerza input[type=number]{width:62px}
+.tramo .acc{display:flex;gap:4px}
+.tramo.sin-fuerza .fuerza{opacity:.22;pointer-events:none}
+.tramo.tope{border-color:#6b5320}
+.resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}
+.dato{background:var(--panel2);border:1px solid var(--borde);border-radius:11px;padding:10px 12px}
+.dato small{color:var(--suave);font-size:11.5px;display:block}
+.dato b{font-size:18px}
+.avisos{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.aviso{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:10px;background:var(--ambar-o);border:1px solid #5d461a;color:#f7d28c;font-size:12.8px}
+.aviso svg.i{color:var(--ambar);margin-top:1px;width:16px;height:16px}
+.aviso.bien{background:var(--verde-o);border-color:#1d5a43;color:#9be8c6} .aviso.bien svg.i{color:var(--verde)}
+.mapa{background:#0a1016;border:1px solid var(--borde);border-radius:12px;width:100%;aspect-ratio:1/1;display:block}
+.leyenda{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--suave);margin-top:8px}
+.leyenda span{display:inline-flex;align-items:center;gap:5px}
+.leyenda i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.biblio{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rec-card{background:var(--panel2);border:1px solid var(--borde);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.rec-card svg.mini{width:100%;aspect-ratio:1/1;background:#0a1016;border-radius:9px}
+.rec-card b{font-size:13px;word-break:break-word}
+.rec-card small{color:var(--suave);font-size:11.5px}
+.rec-card.activo{border-color:var(--verde);box-shadow:0 0 0 1px var(--verde) inset}
+.rec-card .marca-activo{font-size:11px;color:var(--verde);font-weight:700}
+/* ---------- historial ---------- */
+.kpi small{color:var(--suave)}
+.kpi b{font-size:26px;display:block;margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{text-align:left;color:var(--suave);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--panel);z-index:1}
+td{padding:6px 8px;border-bottom:1px solid #1a2530;vertical-align:top}
+td.mono{white-space:nowrap}
+.tabla-scroll{max-height:380px;overflow:auto}
+.pill{padding:2px 8px;border-radius:999px;font-size:11.5px;background:#1d2833;white-space:nowrap}
+.pill.verde{background:var(--verde-o);color:var(--verde)} .pill.rojo{background:var(--rojo-o);color:#ff9d9d}
+.pill.ambar{background:var(--ambar-o);color:var(--ambar)} .pill.azul{background:var(--azul-o);color:var(--azul)}
+/* ---------- ajustes ---------- */
+.trim-caja{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.paso-trim{display:flex;align-items:center;gap:8px}
+.paso-trim input{width:84px;text-align:center;font-size:18px;font-weight:700}
+.ayuda{font-size:12px;color:var(--suave);margin-top:6px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+/* ---------- ayuda ---------- */
+.guia h3{margin:18px 0 6px;font-size:14px;color:var(--texto)}
+.guia p,.guia li{color:#c4d0db;font-size:13.5px}
+.guia ol,.guia ul{padding-left:20px;margin:6px 0}
+.guia li{margin:3px 0}
+.teclas-tabla td:first-child{width:150px}
+/* ---------- modal y avisos ---------- */
+.modal{position:fixed;inset:0;background:rgba(3,6,9,.72);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:60;padding:20px}
+.modal-caja{background:var(--panel);border:1px solid var(--borde2);border-radius:16px;box-shadow:var(--sombra);width:min(520px,100%);padding:20px 22px}
+.modal-caja h3{margin:0 0 8px;font-size:17px;display:flex;gap:10px;align-items:center}
+.modal-cuerpo{color:#c4d0db;font-size:13.5px}
+.lista-chequeo{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.lista-chequeo label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:var(--panel2);border:1px solid var(--borde);cursor:pointer}
+.lista-chequeo input{margin-top:3px;accent-color:var(--verde);width:16px;height:16px}
+.modal .fila{justify-content:flex-end;margin-top:16px}
+#toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:70}
+.toast{background:var(--panel2);border:1px solid var(--borde2);border-left:4px solid var(--azul);padding:10px 14px;border-radius:10px;box-shadow:var(--sombra);max-width:380px;animation:entra .2s}
+.toast.error{border-left-color:var(--rojo)} .toast.ok{border-left-color:var(--verde)}
+@keyframes entra{from{transform:translateY(10px);opacity:0}}
+.desconectado main{opacity:.55}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="46" height="46" rx="12" fill="#14202b" stroke="#2d3e50"/>
+      <circle cx="13" cy="13" r="5" stroke="#2ecc8f" stroke-width="2"/><circle cx="35" cy="13" r="5" stroke="#2ecc8f" stroke-width="2"/>
+      <circle cx="13" cy="35" r="5" stroke="#2ecc8f" stroke-width="2"/><circle cx="35" cy="35" r="5" stroke="#2ecc8f" stroke-width="2"/>
+      <path d="M17 17l14 14M31 17L17 31" stroke="#8b9bab" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="19" y="19" width="10" height="10" rx="3" fill="#4aa8ff"/>
+    </svg>
+    <div><b>EMAS · Control del dron</b><small>Disuasión no letal de gallinazos · KK5</small></div>
+  </div>
+  <nav id="tabs">
+    <button data-v="operacion" class="activa">Operación</button>
+    <button data-v="recorridos">Recorridos</button>
+    <button data-v="historial">Historial</button>
+    <button data-v="ajustes">Ajustes</button>
+    <button data-v="ayuda">Ayuda</button>
+  </nav>
+  <div class="chips">
+    <span class="chip" id="chip-dron"><i></i><span>Dron desconectado</span></span>
+    <span class="chip" id="chip-cam"><i></i><span>Cámara apagada</span></span>
+    <span class="chip" id="chip-auto"><i></i><span>Automático apagado</span></span>
+  </div>
+  <button class="btn-paro" id="paro-cab" title="Apaga los motores de golpe: el dron cae. Con el control manual activo también funciona la tecla Espacio.">PARADA</button>
+</header>
+
+<main>
+<!-- ======================= OPERACIÓN ======================= -->
+<section class="vista activa" id="v-operacion">
+  <div class="contadores">
+    <div class="card contador" id="cnt-det"><div class="c-ico" style="background:var(--azul-o);color:var(--azul)"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <div><small>Gallinazos detectados hoy</small><b class="n mono">0</b><span class="mas"></span></div></div>
+    <div class="card contador" id="cnt-rec"><div class="c-ico" style="background:var(--verde-o);color:var(--verde)"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 16V9a4 4 0 0 1 4-4h6M18 8v7a4 4 0 0 1-4 4H8"/></svg></div>
+      <div><small>Recorridos realizados hoy</small><b class="n mono">0</b><span class="mas"></span></div></div>
+    <div class="card contador" id="cnt-auto"><div class="c-ico" style="background:var(--violeta-o);color:var(--violeta)"><svg class="i" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div><small>Despegues por gallinazo hoy</small><b class="n mono">0</b><span class="mas"></span></div></div>
+    <div class="card contador" id="cnt-aire"><div class="c-ico" style="background:var(--ambar-o);color:var(--ambar)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
+      <div><small>Tiempo en el aire hoy</small><b class="n mono">0:00</b><span class="mas"></span></div></div>
+  </div>
+  <div class="grid g-op">
+    <div class="col">
+      <div class="card">
+        <h2><span id="cam-titulo">Cámara y detección</span>
+          <span class="der"><span class="segmento" id="fuente">
+            <button data-f="webcam" class="activa">Webcam</button><button data-f="dron">Cámara del dron</button></span></span></h2>
+        <p class="sub" id="cam-sub">La webcam busca gallinazos con el modelo entrenado. Se confirma uno cuando aparece en 3 de los últimos 5 cuadros.</p>
+        <div class="video">
+          <img id="video" alt="">
+          <div class="vacio" id="video-vacio"><div><span id="video-ico"></span><div id="video-msg">Cámara apagada</div></div></div>
+          <div class="etiquetas" id="video-etq"></div>
+        </div>
+        <div class="fila" style="margin-top:12px">
+          <span id="ctrl-webcam" class="fila">
+            <select id="cam-indice" title="Qué cámara usar"><option value="0">Cámara 0 · del portátil</option><option value="1">Cámara 1 · USB</option><option value="2">Cámara 2</option><option value="3">Cámara 3</option></select>
+            <button class="btn azul" id="cam-btn">Encender cámara</button>
+          </span>
+          <span class="sep"></span>
+          <label class="interruptor" title="Pitido en el PC cuando se confirma un gallinazo"><input type="checkbox" id="sonido"><span class="riel"></span> Sonido</label>
+          <button class="btn" id="foto-btn" title="Guarda la imagen actual en resultados\capturas"></button>
+        </div>
+        <div class="auto-caja" id="auto-caja">
+          <div class="fila">
+            <label class="interruptor"><input type="checkbox" id="auto"><span class="riel"></span> Modo automático</label>
+            <span class="sep"></span><span class="pill" id="auto-pausa" hidden></span>
+          </div>
+          <div class="ayuda" id="auto-txt">Cada gallinazo confirmado lanza el recorrido activo.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Registro de la sesión</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2>Vuelo</h2>
+        <div class="fila" style="margin:6px 0 14px">
+          <input type="text" id="ip" class="mono" style="width:150px" value="192.168.4.153" title="IP del dron (192.168.4.153 en el KK5)">
+          <button class="btn prim" id="conectar">Conectar</button>
+          <button class="btn" id="desconectar" hidden>Desconectar</button>
+        </div>
+        <div class="estado-grande" id="estado-grande">
+          <div class="ico" id="estado-ico"></div>
+          <div><b id="estado-titulo">Sin conexión</b><small id="estado-sub">Conecta el PC al WiFi del dron y pulsa Conectar</small></div>
+        </div>
+        <div class="metricas" id="metricas"></div>
+        <div class="botonera">
+          <button class="btn grande prim full" id="b-volar"></button>
+          <button class="btn grande" id="b-despegar">Despegar <span class="kbd">T</span></button>
+          <button class="btn grande ambar" id="b-aterrizar">Aterrizar <span class="kbd">L</span></button>
+          <button class="btn grande rojo full" id="b-paro">Parada de emergencia (el dron cae) <span class="kbd">Espacio</span></button>
+        </div>
+        <div class="progreso" id="progreso"></div>
+        <div class="sticks">
+          <div class="stick"><svg viewBox="0 0 100 100" id="stick-izq"></svg>Altura · giro</div>
+          <div class="stick"><svg viewBox="0 0 100 100" id="stick-der"></svg>Avance · lado</div>
+        </div>
+      </div>
+      <div class="card" id="manual-card">
+        <h2>Control manual</h2>
+        <p class="sub">Mantén pulsada una tecla (o un botón con el ratón) para mover el dron. Al soltar, la palanca vuelve sola al trim.</p>
+        <div class="fila">
+          <label class="interruptor"><input type="checkbox" id="manual"><span class="riel"></span> Activar teclado</label>
+          <span class="sep"></span>
+          <label class="campo" style="min-width:170px"><span>Fuerza <b id="fm-val">50</b></span><input type="range" id="fuerza-manual" min="10" max="100" step="5" value="50"></label>
+        </div>
+        <div class="teclado bloqueo" id="teclado">
+          <div><div class="cruz-titulo">Altura y giro (palanca izquierda)</div>
+            <div class="cruz">
+              <span class="h"></span><div class="tecla" data-k="w">W<small>subir</small></div><span class="h"></span>
+              <div class="tecla" data-k="a">A<small>girar izq.</small></div><span class="h"></span><div class="tecla" data-k="d">D<small>girar der.</small></div>
+              <span class="h"></span><div class="tecla" data-k="s">S<small>bajar</small></div><span class="h"></span>
+            </div></div>
+          <div><div class="cruz-titulo">Avance y lado (palanca derecha)</div>
+            <div class="cruz">
+              <span class="h"></span><div class="tecla" data-k="arrowup">↑<small>adelante</small></div><span class="h"></span>
+              <div class="tecla" data-k="arrowleft">←<small>izquierda</small></div><span class="h"></span><div class="tecla" data-k="arrowright">→<small>derecha</small></div>
+              <span class="h"></span><div class="tecla" data-k="arrowdown">↓<small>atrás</small></div><span class="h"></span>
+            </div></div>
+        </div>
+        <div class="atajos"><span><span class="kbd">T</span> despegar</span><span><span class="kbd">L</span> aterrizar</span><span><span class="kbd">Espacio</span> parada de emergencia</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RECORRIDOS ======================= -->
+<section class="vista" id="v-recorridos">
+  <div class="grid g-rec">
+    <div class="card">
+      <h2>Editor de recorrido <span class="der"><span class="pill" id="ed-nombre">sin nombre</span></span></h2>
+      <p class="sub">Cada tramo mueve una palanca durante unos segundos. La fuerza (0–100) se suma al trim que mantiene el dron quieto. Toca un movimiento para agregarlo.</p>
+      <div class="agregar" id="agregar"></div>
+      <div class="tabla-tramos" id="tramos"></div>
+      <div class="resumen">
+        <div class="dato"><small>Tramos</small><b class="mono" id="r-n">0</b></div>
+        <div class="dato"><small>Tiempo en el aire</small><b class="mono" id="r-t">0 s</b></div>
+        <div class="dato"><small>Distancia estimada</small><b class="mono" id="r-d">0 m</b></div>
+        <div class="dato"><small>Termina a</small><b class="mono" id="r-f">0 m</b></div>
+      </div>
+      <div class="avisos" id="avisos"></div>
+      <div class="fila">
+        <button class="btn prim" id="ed-activar"></button>
+        <button class="btn azul" id="ed-volar"></button>
+        <span class="sep"></span>
+        <button class="btn" id="ed-limpiar" title="Empezar un recorrido nuevo">Nuevo</button>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <input type="text" id="ed-guardar-nombre" placeholder="nombre del recorrido" style="flex:1;min-width:160px">
+        <button class="btn" id="ed-guardar">Guardar en la biblioteca</button>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Vista previa del trayecto</h2>
+        <p class="sub">Estimada con las velocidades de Ajustes (el dron no tiene GPS). Cuadrícula de 1 m; el círculo punteado es el espacio libre; el triángulo, el frente del dron.</p>
+        <svg class="mapa" id="mapa"></svg>
+        <div class="leyenda">
+          <span><i style="background:var(--verde)"></i>adelante / atrás</span>
+          <span><i style="background:var(--azul)"></i>lados</span>
+          <span><i style="background:var(--violeta)"></i>giro</span>
+          <span><i style="background:var(--ambar)"></i>altura</span>
+          <span><i style="background:var(--rojo)"></i>espacio libre</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Biblioteca de recorridos</h2>
+        <p class="sub">El marcado en verde es el que usa el modo automático (y el paso 4 del kit).</p>
+        <div class="biblio" id="biblio"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= HISTORIAL ======================= -->
+<section class="vista" id="v-historial">
+  <div class="grid g-kpi" style="margin-bottom:18px">
+    <div class="card kpi"><small>Vuelos registrados</small><b class="mono" id="k-vuelos">–</b><small id="k-vuelos2"></small></div>
+    <div class="card kpi"><small>Aterrizaron solos</small><b class="mono" id="k-solos">–</b><small id="k-solos2"></small></div>
+    <div class="card kpi"><small>Tiempo total en el aire</small><b class="mono" id="k-aire">–</b><small id="k-aire2"></small></div>
+    <div class="card kpi"><small>Gallinazos confirmados</small><b class="mono" id="k-det">–</b><small>eventos de la cámara</small></div>
+    <div class="card kpi"><small>Detección → orden de despegue</small><b class="mono" id="k-lat">–</b><small>mediana (software)</small></div>
+  </div>
+  <div class="grid g-2">
+    <div class="card">
+      <h2>Actividad por día <span class="der"><button class="btn mini" id="h-recargar">Actualizar</button></span></h2>
+      <p class="sub">Últimos 14 días con registros (carpeta <span class="mono">resultados</span>).</p>
+      <svg id="grafica" viewBox="0 0 640 260" style="width:100%"></svg>
+      <div class="leyenda"><span><i style="background:var(--verde)"></i>despegues</span><span><i style="background:var(--azul)"></i>gallinazos confirmados</span><span><i style="background:var(--rojo)"></i>paradas de emergencia</span></div>
+    </div>
+    <div class="card">
+      <h2>Vuelos</h2>
+      <p class="sub">"Aterrizó con ayuda" significa que se usó la tecla de aterrizar; "parada", que se apagaron los motores.</p>
+      <div class="tabla-scroll"><table><thead><tr><th>Despegue</th><th>Duración</th><th>Resultado</th><th>Origen</th></tr></thead><tbody id="t-vuelos"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Últimas detecciones</h2>
+      <div class="tabla-scroll"><table><thead><tr><th>Fecha y hora</th><th>Aves</th><th>Confianza</th><th>Acción</th></tr></thead><tbody id="t-det"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Registro detallado</h2>
+      <div class="tabla-scroll"><table><thead><tr><th>Fecha y hora</th><th>Evento</th><th>Detalle</th></tr></thead><tbody id="t-vue"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= AJUSTES ======================= -->
+<section class="vista" id="v-ajustes">
+  <div class="grid g-2">
+    <div class="card">
+      <h2>Trim: lo que mantiene el dron quieto</h2>
+      <p class="sub">Se guarda en <span class="mono">programa\ajustes.txt</span> y lo usan la plataforma y el paso 4. Se aplica al momento si el dron está quieto. Cambia de a poco (2 a 5 puntos).</p>
+      <div class="trim-caja">
+        <div><label class="campo">Avance (trim_pitch)</label>
+          <div class="paso-trim"><button class="btn" data-t="pitch" data-d="-1">−</button><input type="number" id="t-pitch" class="mono" min="-120" max="120"><button class="btn" data-t="pitch" data-d="1">+</button></div>
+          <div class="ayuda">Si en <b>quieto</b> avanza: más negativo. Si retrocede: menos negativo.</div></div>
+        <div><label class="campo">Lado (trim_roll)</label>
+          <div class="paso-trim"><button class="btn" data-t="roll" data-d="-1">−</button><input type="number" id="t-roll" class="mono" min="-120" max="120"><button class="btn" data-t="roll" data-d="1">+</button></div>
+          <div class="ayuda">Si se va a la izquierda: súbelo. Si se va a la derecha: bájalo.</div></div>
+      </div>
+      <div class="fila" style="margin-top:14px"><button class="btn prim" id="t-guardar">Guardar trim</button><span class="ayuda" id="t-info"></span></div>
+    </div>
+    <div class="card">
+      <h2>Detección y modo automático</h2>
+      <p class="sub">Se aplican al momento.</p>
+      <div class="form">
+        <label class="campo"><span>Confianza mínima <b id="c-conf-v"></b></span><input type="range" id="c-conf" min="0.5" max="0.95" step="0.05"></label>
+        <label class="campo">Cuadros para confirmar (de 5)<input type="number" id="c-confirmar" min="1" max="5"></label>
+        <label class="campo">Segundos entre detecciones<input type="number" id="c-espera" min="1" max="60" step="0.5"></label>
+        <label class="campo">Pausa después de cada vuelo (s)<input type="number" id="c-pausa" min="0" max="120" step="1"></label>
+        <label class="campo">Resolución del detector<select id="c-imgsz"><option>416</option><option>480</option><option>640</option><option>800</option></select></label>
+      </div>
+      <div class="ayuda">Más confianza = menos falsas alarmas pero se escapan más aves. Con 0,8 el modelo del PC dio precisión 0,98 y recall 0,81 por imagen.</div>
+    </div>
+    <div class="card">
+      <h2>Dron</h2>
+      <p class="sub">El toque de despegar/aterrizar que funcionó en el KK5 es de 10 paquetes (0,4 s). Cámbialo solo si deja de aterrizar.</p>
+      <div class="form">
+        <label class="campo">Toque de despegar/aterrizar (paquetes)<input type="number" id="c-toque" min="2" max="25"></label>
+        <label class="campo"><span>Fuerza inicial del control manual <b id="c-fm-v"></b></span><input type="range" id="c-fuerza_manual" min="10" max="100" step="5"></label>
+      </div>
+      <div class="ayuda">Si sigue flotando después de aterrizar: sube el toque (12–15). Si aterriza y vuelve a subir: bájalo (6–8).</div>
+    </div>
+    <div class="card">
+      <h2>Espacio y vista previa</h2>
+      <p class="sub">Solo sirven para dibujar el trayecto y avisar si se sale del espacio. Velocidades con fuerza 100.</p>
+      <div class="form">
+        <label class="campo">Espacio libre (radio en m)<input type="number" id="c-espacio" min="0.5" max="50" step="0.5"></label>
+        <label class="campo">Avance (m/s)<input type="number" id="c-vel_avance" min="0.1" max="10" step="0.1"></label>
+        <label class="campo">Lado (m/s)<input type="number" id="c-vel_lado" min="0.1" max="10" step="0.1"></label>
+        <label class="campo">Giro (grados/s)<input type="number" id="c-vel_giro" min="10" max="720" step="5"></label>
+        <label class="campo">Altura (m/s)<input type="number" id="c-vel_altura" min="0.1" max="5" step="0.1"></label>
+      </div>
+      <div class="ayuda">Para calibrar: si con <span class="mono">adelante 2 s fuerza 50</span> avanzó 1,5 m, la velocidad con fuerza 100 es 1,5 ÷ 2 ÷ 0,5 = 1,5 m/s. Para el giro: si con fuerza 80 da un cuarto de vuelta (90°) en 1 s, son 90 ÷ 1 ÷ 0,8 ≈ 112 grados/s.</div>
+      <div class="fila" style="margin-top:12px"><button class="btn prim" id="c-guardar">Guardar ajustes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= AYUDA ======================= -->
+<section class="vista" id="v-ayuda">
+  <div class="grid g-2">
+    <div class="card guia">
+      <h2>Cómo usar la plataforma</h2>
+      <h3>1. Conectar</h3>
+      <ol><li>Prende el dron y conecta el PC a su red WiFi (dice "Sin internet": es normal).</li>
+        <li>Deja el control remoto apagado y cierra la app WiFi_CAM del celular.</li>
+        <li>Pulsa <b>Conectar</b>. El indicador de arriba debe decir <b>Dron tipo 2 · 20 bytes</b>.</li></ol>
+      <h3>2. Preparar el recorrido</h3>
+      <ol><li>En <b>Recorridos</b> arma los tramos o carga uno de la biblioteca.</li>
+        <li>Revisa la vista previa y los avisos amarillos.</li>
+        <li>Pulsa <b>Usar en modo automático</b>. Ese queda como recorrido activo (también lo usa el paso 4 del kit).</li></ol>
+      <h3>3. Volar</h3>
+      <ul><li><b>Ejecutar recorrido activo</b>: un vuelo ahora mismo, sin cámara.</li>
+        <li><b>Modo automático</b>: enciende la cámara y activa el interruptor. Cada gallinazo confirmado lanza el recorrido, con una pausa entre vuelos.</li>
+        <li><b>Control manual</b>: activa el teclado, despega con <span class="kbd">T</span> y muévelo con las teclas.</li></ul>
+      <h3>Contadores de arriba</h3>
+      <ul><li><b>Gallinazos detectados</b>: cada vez que la cámara confirma uno (como mucho uno cada 5 s mientras siga a la vista).</li>
+        <li><b>Recorridos realizados</b>: todos los recorridos que despegaron, por gallinazo o con el botón.</li>
+        <li><b>Despegues por gallinazo</b>: los que lanzó el modo automático.</li>
+        <li><b>Hoy</b> sale de los registros del día; <b>sesión</b>, desde que abriste la plataforma; <b>total</b>, de toda la carpeta resultados.</li></ul>
+      <h3>4. Al terminar</h3>
+      <ul><li>Cierra la ventana negra con <span class="kbd">Ctrl</span>+<span class="kbd">C</span>. Si el dron sigue en el aire, primero se manda aterrizar.</li>
+        <li>Los registros y fotos quedan en la carpeta <span class="mono">resultados</span>; el Historial los resume.</li></ul>
+    </div>
+    <div class="col">
+      <div class="card guia">
+        <h2>Teclas (con el control manual activo)</h2>
+        <table class="teclas-tabla"><tbody>
+          <tr><td><span class="kbd">↑</span> <span class="kbd">↓</span></td><td>adelante / atrás</td></tr>
+          <tr><td><span class="kbd">←</span> <span class="kbd">→</span></td><td>izquierda / derecha</td></tr>
+          <tr><td><span class="kbd">W</span> <span class="kbd">S</span></td><td>subir / bajar</td></tr>
+          <tr><td><span class="kbd">A</span> <span class="kbd">D</span></td><td>girar a la izquierda / derecha</td></tr>
+          <tr><td><span class="kbd">T</span></td><td>despegar</td></tr>
+          <tr><td><span class="kbd">L</span></td><td>aterrizar (toque de aterrizaje automático)</td></tr>
+          <tr><td><span class="kbd">Espacio</span></td><td>parada de emergencia: apaga los motores y el dron cae</td></tr>
+        </tbody></table>
+        <p class="ayuda">Despegar y aterrizar son el mismo botón del dron: entre dos toques tienen que pasar 3 s, si no, el segundo lo haría subir otra vez. La plataforma no deja tocarlo antes.</p>
+      </div>
+      <div class="card guia">
+        <h2>Seguridad y problemas comunes</h2>
+        <ul>
+          <li><b>Sigue flotando después de ATERRIZAR</b>: pulsa Aterrizar (o <span class="kbd">L</span>) una vez más, 3 s después.</li>
+          <li><b>Se va hacia un lado en "quieto"</b>: corrige el trim en Ajustes, de 2 a 5 puntos por vez.</li>
+          <li><b>Hacia atrás casi no se mueve</b>: con un trim de avance muy negativo queda poco recorrido de palanca hacia atrás; usa giros y avanza hacia adelante.</li>
+          <li><b>"Dron sin respuesta"</b>: revisa que el PC siga en el WiFi del dron y vuelve a conectar.</li>
+          <li><b>La cámara no abre</b>: cierra otros programas que la usen (Zoom, Teams, la app Cámara) o prueba otro número.</li>
+          <li>Vuela bajo techo, sin viento, con un espacio libre de al menos 3 × 3 m y nadie a menos de 2 m.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="modal-caja">
+  <h3 id="modal-titulo"></h3><div class="modal-cuerpo" id="modal-cuerpo"></div>
+  <div class="fila"><button class="btn" id="modal-no">Cancelar</button><button class="btn prim" id="modal-si">Aceptar</button></div>
+</div></div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- iconos y movimientos
+const P = {
+  quieto: '<path d="M9 6v12M15 6v12"/>', adelante: '<path d="M12 19V5M6 11l6-6 6 6"/>', atras: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  izquierda: '<path d="M19 12H5M11 6l-6 6 6 6"/>', derecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  girar_izquierda: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>', girar_derecha: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
+  subir: '<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>', bajar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  enchufe: '<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alerta: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>', dron: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
+  despegue: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', camara: '<path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/>',
+  foto: '<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>', play: '<path d="M7 5l12 7-12 7z"/>', check: '<path d="M5 12l5 5 9-10"/>',
+  escudo: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+};
+const ico = (n, extra = "") => `<svg class="i" viewBox="0 0 24 24" ${extra}>${P[n] || ""}</svg>`;
+const MOV = {
+  quieto:          {txt: "Quieto",          col: "var(--suave)",   fondo: "#1d2833",          eje: null},
+  adelante:        {txt: "Adelante",        col: "var(--verde)",   fondo: "var(--verde-o)",   eje: "avance"},
+  atras:           {txt: "Atrás",           col: "var(--verde)",   fondo: "var(--verde-o)",   eje: "avance"},
+  izquierda:       {txt: "Izquierda",       col: "var(--azul)",    fondo: "var(--azul-o)",    eje: "lado"},
+  derecha:         {txt: "Derecha",         col: "var(--azul)",    fondo: "var(--azul-o)",    eje: "lado"},
+  girar_izquierda: {txt: "Girar izquierda", col: "var(--violeta)", fondo: "var(--violeta-o)", eje: "giro"},
+  girar_derecha:   {txt: "Girar derecha",   col: "var(--violeta)", fondo: "var(--violeta-o)", eje: "giro"},
+  subir:           {txt: "Subir",           col: "var(--ambar)",   fondo: "var(--ambar-o)",   eje: "altura"},
+  bajar:           {txt: "Bajar",           col: "var(--ambar)",   fondo: "var(--ambar-o)",   eje: "altura"},
+};
+const movIco = m => `<span class="mov-ico" style="background:${MOV[m].fondo};color:${MOV[m].col}">${ico(m)}</span>`;
+const COLOR = {avance: "#2ecc8f", lado: "#4aa8ff", giro: "#a78bfa", altura: "#f5b544"};
+
+// ---------------------------------------------------------------- utilidades
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+let CFG = {}, EST = null, edTramos = [], edNombre = "", biblio = [], activo = [], fuente = "webcam", checklistOk = false;
+
+function toast(txt, tipo = "info") {
+  const t = document.createElement("div");
+  t.className = "toast " + tipo; t.textContent = txt;
+  $("#toasts").append(t); setTimeout(() => t.remove(), 4500);
+}
+// Llamada a la API del servidor: sin datos es GET y con datos es POST. Si una orden falla, el error sale en un aviso.
+async function api(ruta, datos) {
+  const op = datos === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(datos)};
+  let r;
+  try { r = await fetch(ruta, op); }
+  catch (e) { if (datos !== undefined) toast("La plataforma no responde: ¿se cerró la ventana negra?", "error"); throw e; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) { const m = j.error || `error ${r.status}`; if (datos !== undefined) toast(m, "error"); throw new Error(m); }
+  return j;
+}
+const fmt = (n, d = 1) => Number(n || 0).toLocaleString("es-CO", {maximumFractionDigits: d, minimumFractionDigits: d});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const segundosDe = tr => tr.reduce((a, t) => a + (+t.segundos || 0), 0);
+
+// ---------------------------------------------------------------- ventanas de confirmación
+function modal(titulo, cuerpo, {si = "Aceptar", peligro = false, validar = null} = {}) {
+  return new Promise(res => {
+    $("#modal-titulo").innerHTML = titulo; $("#modal-cuerpo").innerHTML = cuerpo;
+    const b = $("#modal-si"); b.textContent = si; b.className = "btn " + (peligro ? "ambar" : "prim");
+    const revisar = () => { b.disabled = validar ? !validar() : false; };
+    $$("input", $("#modal-cuerpo")).forEach(i => i.onchange = revisar); revisar();
+    $("#modal").hidden = false;
+    const fin = v => { $("#modal").hidden = true; res(v); };
+    b.onclick = () => fin(true); $("#modal-no").onclick = () => fin(false);
+  });
+}
+// Lista de revisión antes del primer vuelo de la sesión: sin marcar todo no se puede despegar.
+async function chequeo() {
+  if (checklistOk) return true;
+  const items = ["Espacio despejado de al menos 3 × 3 m y nadie a menos de 2 m del dron.",
+    "Batería del dron cargada y hélices sin daños.", "Control remoto apagado y app WiFi_CAM cerrada.",
+    "Dron sin cinta, en el piso plano, mirando hacia donde empieza el recorrido.",
+    "Sé dónde está la PARADA: botón rojo de arriba, o Espacio con el control manual activo."];
+  const ok = await modal(`${ico("escudo")} Revisión antes de volar`,
+    `<p>Se pide una vez por sesión. Marca todo para continuar.</p><div class="lista-chequeo">${items.map(t => `<label><input type="checkbox"> <span>${t}</span></label>`).join("")}</div>`,
+    {si: "Listo para volar", validar: () => $$("#modal-cuerpo input").every(i => i.checked)});
+  checklistOk = ok; return ok;
+}
+
+// ---------------------------------------------------------------- pestañas
+$$("#tabs button").forEach(b => b.onclick = () => {
+  $$("#tabs button").forEach(x => x.classList.toggle("activa", x === b));
+  $$(".vista").forEach(v => v.classList.toggle("activa", v.id === "v-" + b.dataset.v));
+  if (b.dataset.v === "historial") cargarHistorial();
+  if (b.dataset.v === "recorridos") dibujarMapa();
+});
+
+// ---------------------------------------------------------------- trayecto estimado
+// Vista previa del recorrido: integra cada tramo con las velocidades de Ajustes (vel_avance, vel_giro...).
+// Es una estimación para dibujar el mapa, no una medición.
+function trayecto(tramos) {
+  let x = 0, y = 0, th = 0, z = 0, dist = 0, lejos = 0;
+  const pts = [{x, y, th, z}], segs = [];
+  tramos.forEach((t, i) => {
+    const m = MOV[t.movimiento]; if (!m) return;
+    const f = (+t.fuerza || 0) / 100, s = +t.segundos || 0, x0 = x, y0 = y, th0 = th;
+    if (m.eje === "avance" || m.eje === "lado") {
+      const v = (m.eje === "avance" ? CFG.vel_avance : CFG.vel_lado) * f * s;
+      const ang = (th + {adelante: 0, atras: 180, izquierda: -90, derecha: 90}[t.movimiento]) * Math.PI / 180;
+      x += v * Math.sin(ang); y -= v * Math.cos(ang); dist += v;
+    } else if (m.eje === "giro") th += (t.movimiento === "girar_derecha" ? 1 : -1) * CFG.vel_giro * f * s;
+    else if (m.eje === "altura") z += (t.movimiento === "subir" ? 1 : -1) * CFG.vel_altura * f * s;
+    lejos = Math.max(lejos, Math.hypot(x, y));
+    segs.push({i, x0, y0, x1: x, y1: y, th0, th1: th, mov: t.movimiento}); pts.push({x, y, th, z});
+  });
+  return {pts, segs, dist, fin: Math.hypot(x, y), lejos, z};
+}
+function dibujarTrayecto(svg, tramos, opc = {}) {
+  const {pts, segs} = trayecto(tramos), R = +CFG.espacio || 0;
+  const xs = pts.map(p => p.x).concat(opc.mini ? [] : [-R, R]), ys = pts.map(p => p.y).concat(opc.mini ? [] : [-R, R]);
+  const minx = Math.min(...xs, -1), maxx = Math.max(...xs, 1), miny = Math.min(...ys, -1), maxy = Math.max(...ys, 1);
+  const lado = Math.max(maxx - minx, maxy - miny) * 1.12 + 1, cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+  const vb = [cx - lado / 2, cy - lado / 2, lado, lado], k = lado / 100;
+  svg.setAttribute("viewBox", vb.join(" "));
+  let h = "";
+  if (!opc.mini) {
+    for (let g = Math.ceil(vb[0]); g <= vb[0] + lado; g++) h += `<line x1="${g}" y1="${vb[1]}" x2="${g}" y2="${vb[1] + lado}" stroke="${g === 0 ? "#1f2d3a" : "#141e27"}" stroke-width="${k * .5}"/>`;
+    for (let g = Math.ceil(vb[1]); g <= vb[1] + lado; g++) h += `<line x1="${vb[0]}" y1="${g}" x2="${vb[0] + lado}" y2="${g}" stroke="${g === 0 ? "#1f2d3a" : "#141e27"}" stroke-width="${k * .5}"/>`;
+    if (R) h += `<circle cx="0" cy="0" r="${R}" fill="none" stroke="#ff5c5c" stroke-opacity=".55" stroke-width="${k * .7}" stroke-dasharray="${k * 2.4} ${k * 1.8}"/>`;
+  }
+  h += `<circle cx="0" cy="0" r="${k * 4.2}" fill="#123b2d" stroke="#2ecc8f" stroke-width="${k * .8}"/>`;
+  if (!opc.mini) h += `<text x="0" y="${k * 9.5}" fill="#2ecc8f" font-size="${k * 3.4}" text-anchor="middle" font-family="Segoe UI">base</text>`;
+  segs.forEach(s => {
+    const eje = MOV[s.mov].eje, c = COLOR[eje]; if (!c) return;
+    const res = opc.actual === s.i, apagado = opc.actual != null && !res ? .45 : 1;
+    if (eje === "giro" || eje === "altura") {
+      h += `<circle cx="${s.x1}" cy="${s.y1}" r="${k * (res ? 4 : 2.6)}" fill="none" stroke="${c}" stroke-width="${k * 1.1}" opacity="${apagado}" ${eje === "altura" ? `stroke-dasharray="${k * 1.4}"` : ""}/>`;
+    } else {
+      h += `<line x1="${s.x0}" y1="${s.y0}" x2="${s.x1}" y2="${s.y1}" stroke="${c}" stroke-width="${k * (res ? 2.6 : 1.6)}" stroke-linecap="round" opacity="${apagado}"/>`;
+      if (!opc.mini) {
+        const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2;
+        h += `<circle cx="${mx}" cy="${my}" r="${k * 3.1}" fill="#0a1016" stroke="${c}" stroke-width="${k * .6}"/><text x="${mx}" y="${my + k * 1.2}" fill="#e6edf3" font-size="${k * 3.2}" text-anchor="middle" font-family="Segoe UI" font-weight="700">${s.i + 1}</text>`;
+      }
+    }
+  });
+  const p = opc.pos || pts[pts.length - 1];
+  h += `<g transform="translate(${p.x} ${p.y}) rotate(${p.th})"><path d="M0 ${-k * 5} L${k * 3.6} ${k * 3.4} L0 ${k * 1.6} L${-k * 3.6} ${k * 3.4}Z" fill="${opc.pos ? "#f5b544" : "#e6edf3"}" stroke="#0a1016" stroke-width="${k * .5}"/></g>`;
+  svg.innerHTML = h;
+}
+function posicionVivo(tramos, idx, trans) {
+  const {segs, pts} = trayecto(tramos), s = segs.find(z => z.i === idx);
+  if (!s) return pts[pts.length - 1];
+  const a = Math.min(1, trans / (+tramos[idx].segundos || 1));
+  return {x: s.x0 + (s.x1 - s.x0) * a, y: s.y0 + (s.y1 - s.y0) * a, th: s.th0 + (s.th1 - s.th0) * a};
+}
+// Con el trim, la palanca llega al tope antes de fuerza 100 en el sentido contrario al trim.
+function fuerzaUtil(mov) {
+  const t = EST ? EST.trim : {trim_pitch: 0, trim_roll: 0};
+  const base = {adelante: 128 + t.trim_pitch, atras: 128 + t.trim_pitch, izquierda: 128 + t.trim_roll, derecha: 128 + t.trim_roll}[mov];
+  if (base === undefined) return 100;
+  const margen = mov === "adelante" || mov === "derecha" ? 255 - base : base;
+  return Math.max(0, Math.min(100, Math.floor(margen / 1.27)));
+}
+
+// ---------------------------------------------------------------- editor
+function nuevoTramo(mov) { return {movimiento: mov, segundos: mov === "quieto" ? 1.5 : mov.startsWith("girar") ? 1 : 2, fuerza: mov === "quieto" ? 0 : 60}; }
+$("#agregar").innerHTML = Object.keys(MOV).map(k => `<button class="mov-chip" data-m="${k}">${movIco(k)}${MOV[k].txt}</button>`).join("");
+$$("#agregar .mov-chip").forEach(b => b.onclick = () => { edTramos.push(nuevoTramo(b.dataset.m)); pintarEditor(); const t = $("#tramos"); t.scrollTop = t.scrollHeight; });
+function pintarEditor() {
+  const opciones = Object.entries(MOV).map(([k, m]) => `<option value="${k}">${m.txt}</option>`).join("");
+  $("#tramos").innerHTML = edTramos.length ? edTramos.map((t, i) => `
+    <div class="tramo ${t.movimiento === "quieto" ? "sin-fuerza" : ""} ${t.fuerza > fuerzaUtil(t.movimiento) ? "tope" : ""}" data-i="${i}">
+      <span class="n">${i + 1}</span>${movIco(t.movimiento)}
+      <select data-c="movimiento" aria-label="movimiento">${opciones}</select>
+      <label class="fila" style="gap:5px;flex-wrap:nowrap"><input type="number" data-c="segundos" min="0.1" max="10" step="0.1" value="${t.segundos}" aria-label="segundos"><span class="ayuda" style="margin:0">s</span></label>
+      <div class="fuerza" title="Fuerza de la palanca (0–100)"><input type="range" data-c="fuerza" min="0" max="100" step="5" value="${t.fuerza}" aria-label="fuerza"><input type="number" data-c="fuerza" min="0" max="100" value="${t.fuerza}" aria-label="fuerza"></div>
+      <div class="acc">
+        <button class="btn mini" data-a="arriba" title="Subir en la lista">▲</button><button class="btn mini" data-a="abajo" title="Bajar en la lista">▼</button>
+        <button class="btn mini" data-a="copiar" title="Duplicar">⧉</button><button class="btn mini rojo" data-a="borrar" title="Borrar">✕</button>
+      </div>
+    </div>`).join("") : `<div class="ayuda" style="padding:18px;text-align:center">Agrega tramos con los botones de arriba. Empieza con un <b>Quieto</b> de 3 s para que termine el despegue.</div>`;
+  $$("#tramos .tramo").forEach(fila => {
+    const i = +fila.dataset.i, t = edTramos[i];
+    $("select", fila).value = t.movimiento;
+    $$("[data-c]", fila).forEach(inp => inp.oninput = () => {
+      const c = inp.dataset.c;
+      if (c === "movimiento") { t.movimiento = inp.value; t.fuerza = t.movimiento === "quieto" ? 0 : (t.fuerza || 60); pintarEditor(); return; }
+      t[c] = Math.max(0, Math.min(c === "segundos" ? 10 : 100, +inp.value || 0));
+      if (c === "fuerza") { $$('[data-c="fuerza"]', fila).forEach(x => { if (x !== inp) x.value = t.fuerza; }); fila.classList.toggle("tope", t.fuerza > fuerzaUtil(t.movimiento)); }
+      resumen();
+    });
+    $$("[data-a]", fila).forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "borrar") edTramos.splice(i, 1);
+      if (a === "copiar") edTramos.splice(i + 1, 0, {...t});
+      if (a === "arriba" && i > 0) [edTramos[i - 1], edTramos[i]] = [edTramos[i], edTramos[i - 1]];
+      if (a === "abajo" && i < edTramos.length - 1) [edTramos[i + 1], edTramos[i]] = [edTramos[i], edTramos[i + 1]];
+      pintarEditor();
+    });
+  });
+  $("#ed-nombre").textContent = edNombre ? edNombre.replace(/_/g, " ") : "sin nombre";
+  resumen();
+}
+function avisosDe(tramos) {
+  const av = [], tr = trayecto(tramos), seg = segundosDe(tramos);
+  if (!tramos.length) return av;
+  if (tramos[0].movimiento !== "quieto" || +tramos[0].segundos < 2) av.push("Empieza con un <b>Quieto</b> de 2–3 s: el dron termina su despegue automático antes de moverse.");
+  tramos.forEach((t, i) => {
+    const sig = tramos[i + 1];
+    if (t.movimiento !== "quieto" && sig && sig.movimiento !== "quieto" && MOV[t.movimiento].eje !== "altura")
+      av.push(`Entre el tramo ${i + 1} y el ${i + 2} no hay un <b>Quieto</b>: el dron no alcanza a frenar.`);
+    const u = fuerzaUtil(t.movimiento);
+    if (t.fuerza > u) av.push(`Tramo ${i + 1} (${MOV[t.movimiento].txt.toLowerCase()}): con el trim actual la palanca llega al tope en fuerza <b>${u}</b>; más fuerza no lo mueve más.`);
+  });
+  if (+CFG.espacio && tr.lejos > +CFG.espacio) av.push(`Según la vista previa el dron se aleja <b>${fmt(tr.lejos)} m</b> de la base y el espacio libre es de ${fmt(+CFG.espacio)} m.`);
+  if (seg > 60) av.push(`Recorrido largo (${fmt(seg, 0)} s): gasta mucha batería en cada detección.`);
+  if (tramos.some(t => MOV[t.movimiento].eje === "altura")) av.push("Subir y bajar dependen de que el KK5 obedezca la palanca de altura en vuelo; todavía no está comprobado.");
+  return av;
+}
+function resumen() {
+  const tr = trayecto(edTramos);
+  $("#r-n").textContent = edTramos.length;
+  $("#r-t").textContent = fmt(segundosDe(edTramos)) + " s";
+  $("#r-d").textContent = fmt(tr.dist) + " m";
+  $("#r-f").textContent = fmt(tr.fin) + " m";
+  const av = avisosDe(edTramos);
+  $("#avisos").innerHTML = av.length ? av.slice(0, 6).map(a => `<div class="aviso">${ico("alerta")}<span>${a}</span></div>`).join("")
+    : (edTramos.length ? `<div class="aviso bien">${ico("check")}<span>Sin avisos: el recorrido se ve bien para el espacio configurado.</span></div>` : "");
+  $("#ed-activar").disabled = $("#ed-volar").disabled = !edTramos.length;
+  dibujarMapa();
+}
+function dibujarMapa() {
+  const d = EST && EST.dron;
+  if (d && d.volando && d.tramo && d.recorrido && d.recorrido.length)
+    dibujarTrayecto($("#mapa"), d.recorrido, {actual: d.tramo.indice, pos: posicionVivo(d.recorrido, d.tramo.indice, d.tramo.transcurrido)});
+  else dibujarTrayecto($("#mapa"), edTramos);
+}
+$("#ed-activar").innerHTML = `${ico("check")} Usar en modo automático`;
+$("#ed-volar").innerHTML = `${ico("play")} Volar ahora`;
+$("#ed-limpiar").onclick = () => { edTramos = [{movimiento: "quieto", segundos: 3, fuerza: 0}]; edNombre = ""; pintarEditor(); };
+async function activar(tramos, nombre) {
+  await api("/api/recorrido", {tramos, nombre}); toast("Listo: el modo automático usará este recorrido", "ok");
+  await cargarBiblio();
+}
+$("#ed-activar").onclick = () => activar(edTramos, edNombre);
+$("#ed-volar").onclick = async () => {
+  if (!await chequeo()) return;
+  if (!await modal(`${ico("despegue")} ¿Despegar ahora?`, `El dron va a despegar y hacer los <b>${edTramos.length} tramos</b> del editor (${fmt(segundosDe(edTramos))} s en el aire).`, {si: "Despegar", peligro: true})) return;
+  await api("/api/volar", {tramos: edTramos}); $('#tabs [data-v="operacion"]').click();
+};
+$("#ed-guardar").onclick = async () => {
+  const nombre = $("#ed-guardar-nombre").value.trim() || edNombre;
+  if (!nombre) { toast("Escribe un nombre para el recorrido", "error"); $("#ed-guardar-nombre").focus(); return; }
+  const r = await api("/api/biblioteca", {nombre, tramos: edTramos});
+  edNombre = r.nombre; $("#ed-guardar-nombre").value = ""; toast(`Guardado como "${r.nombre.replace(/_/g, " ")}"`, "ok");
+  cargarBiblio(); pintarEditor();
+};
+
+// ---------------------------------------------------------------- biblioteca
+const mismo = (a, b) => JSON.stringify(a.map(t => [t.movimiento, +t.segundos, +t.fuerza])) === JSON.stringify(b.map(t => [t.movimiento, +t.segundos, +t.fuerza]));
+async function cargarBiblio() {
+  try {
+    biblio = await api("/api/biblioteca");
+    activo = (await api("/api/recorrido")).tramos || [];
+  } catch { return; }
+  pintarBiblio(); pintarAuto();
+}
+function pintarBiblio() {
+  const enBiblio = biblio.some(r => activo.length && mismo(r.tramos, activo));
+  const tarjetas = (enBiblio ? [] : [{nombre: "recorrido activo", tramos: activo, soloActivo: true}]).concat(biblio);
+  $("#biblio").innerHTML = tarjetas.map((r, i) => {
+    const esActivo = r.soloActivo || (activo.length && mismo(r.tramos, activo));
+    return `<div class="rec-card ${esActivo ? "activo" : ""}" data-i="${i}">
+      <svg class="mini"></svg><b>${esc(r.nombre.replace(/_/g, " "))}</b>
+      <small>${r.tramos.length} tramos · ${fmt(segundosDe(r.tramos))} s</small>
+      ${esActivo ? '<span class="marca-activo">● En uso (modo automático)</span>' : ""}
+      <div class="fila" style="gap:5px">${esActivo ? "" : '<button class="btn mini prim" data-a="usar">Usar</button>'}<button class="btn mini" data-a="cargar">Editar</button>${r.soloActivo ? "" : '<button class="btn mini rojo" data-a="borrar" title="Borrar de la biblioteca">✕</button>'}</div>
+    </div>`;
+  }).join("");
+  $$("#biblio .rec-card").forEach(c => {
+    const r = tarjetas[+c.dataset.i];
+    dibujarTrayecto($("svg", c), r.tramos, {mini: true});
+    $('[data-a="cargar"]', c).onclick = () => { edTramos = r.tramos.map(t => ({...t})); edNombre = r.soloActivo ? "" : r.nombre; pintarEditor(); window.scrollTo({top: 0, behavior: "smooth"}); };
+    const u = $('[data-a="usar"]', c); if (u) u.onclick = () => activar(r.tramos, r.nombre);
+    const b = $('[data-a="borrar"]', c);
+    if (b) b.onclick = async () => {
+      if (!await modal("¿Borrar recorrido?", `Se borra <b>${esc(r.nombre.replace(/_/g, " "))}</b> de la biblioteca.`, {si: "Borrar", peligro: true})) return;
+      await api("/api/biblioteca/borrar", {nombre: r.nombre}); cargarBiblio();
+    };
+  });
+}
+function pintarAuto() {
+  const desc = activo.length ? `${activo.length} tramos, ${fmt(segundosDe(activo))} s en el aire` : "sin recorrido";
+  $("#auto-txt").innerHTML = `Cada gallinazo confirmado lanza el <b>recorrido activo</b> (${desc}), con una pausa de ${fmt(+CFG.pausa || 0, 0)} s entre vuelos. Se cambia en Recorridos.`;
+  $("#b-volar").innerHTML = `${ico("play")} Ejecutar recorrido activo <span class="kbd" style="font-weight:500">${activo.length} tramos · ${fmt(segundosDe(activo), 0)} s</span>`;
+}
+
+// ---------------------------------------------------------------- estado en vivo
+function stick(svg, x, y) {
+  const px = 50 + (x - 128) / 128 * 36, py = 50 - (y - 128) / 128 * 36;
+  svg.innerHTML = `<rect x="6" y="6" width="88" height="88" rx="16" fill="#0a1016" stroke="#233140"/>
+    <line x1="50" y1="12" x2="50" y2="88" stroke="#1d2a36"/><line x1="12" y1="50" x2="88" y2="50" stroke="#1d2a36"/>
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#1d2a36"/>
+    <circle cx="${px}" cy="${py}" r="9" fill="#2ecc8f"/><circle cx="${px}" cy="${py}" r="14" fill="none" stroke="#2ecc8f" opacity=".3"/>`;
+}
+function chip(id, clase, txt) { const c = $(id); c.className = "chip " + clase; $("span", c).textContent = txt; }
+let ultimoLog = "", srcVideo = "", senalAntes = false, audio = null;
+function pitar() {
+  if (!$("#sonido").checked) return;
+  try {
+    audio = audio || new AudioContext();
+    [0, .22].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 1500;
+      g.gain.setValueAtTime(.18, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + t + .18);
+      o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .2); });
+  } catch {}
+}
+document.addEventListener("pointerdown", () => { try { audio = audio || new AudioContext(); audio.resume(); } catch {} }, {once: true});
+
+const antesCont = {};
+function contador(id, valor, mas) {
+  const c = $(id), n = $("b.n", c);
+  if (antesCont[id] !== undefined && valor !== antesCont[id]) { c.classList.remove("sube"); void c.offsetWidth; c.classList.add("sube"); }
+  antesCont[id] = valor; n.textContent = typeof valor === "number" ? valor.toLocaleString("es-CO") : valor; $(".mas", c).innerHTML = mas;
+}
+function pintarContadores(k) {
+  if (!k) return;
+  contador("#cnt-det", k.detecciones.hoy, `total <b>${k.detecciones.total}</b> · sesión <b>${k.detecciones.sesion}</b>`);
+  $("#cnt-det").title = `Detecciones confirmadas (una cada 5 s como máximo mientras el ave siga a la vista). Aves en las fotos de hoy: ${k.detecciones.aves_hoy}`;
+  contador("#cnt-rec", k.recorridos.hoy, `total <b>${k.recorridos.total}</b> · sesión <b>${k.recorridos.sesion}</b>`);
+  const pct = k.detecciones.hoy ? Math.round(k.automaticos.hoy / k.detecciones.hoy * 100) : 0;
+  contador("#cnt-auto", k.automaticos.hoy, `total <b>${k.automaticos.total}</b> · sesión <b>${k.automaticos.sesion}</b>`);
+  $("#cnt-auto").title = k.detecciones.hoy ? `Hoy despegó en el ${pct} % de las detecciones (las demás cayeron en vuelo, en pausa o con el modo automático apagado)` : "";
+  contador("#cnt-aire", mmss(k.aire.hoy), `total <b>${mmss(k.aire.total)}</b> · sesión <b>${mmss(k.aire.sesion)}</b>`);
+}
+function pintarEstado(e) {
+  EST = e; document.body.classList.remove("desconectado");
+  pintarContadores(e.contadores);
+  const d = e.dron, c = e.camara;
+  if (d.conectando) chip("#chip-dron", "aviso", "Conectando…");
+  else if (!d.conectado) chip("#chip-dron", "", "Dron desconectado");
+  else if (!d.responde) chip("#chip-dron", "mal", "Dron sin respuesta");
+  else chip("#chip-dron", "ok", `Dron tipo ${d.tipo} · ${d.formato}`);
+  chip("#chip-cam", c.cargando ? "aviso" : c.activa ? "ok" : (c.error ? "mal" : ""), c.cargando ? "Cargando cámara…" : c.activa ? `Cámara · ${fmt(c.fps)} FPS` : (c.error ? "Error de cámara" : "Cámara apagada"));
+  chip("#chip-auto", c.auto ? "ok" : "", c.auto ? `Automático · ${c.vuelos_auto} vuelos` : "Automático apagado");
+  $("#conectar").hidden = d.conectado; $("#desconectar").hidden = !d.conectado; $("#conectar").disabled = d.conectando;
+  if (document.activeElement !== $("#ip") && d.ip) $("#ip").value = d.ip;
+  // estado grande
+  const g = $("#estado-grande"); let cl = "", ic = "enchufe", tit = "Sin conexión", sub = "Conecta el PC al WiFi del dron y pulsa Conectar";
+  if (d.conectando) { ic = "reloj"; tit = "Conectando…"; sub = "Preguntando al dron su tipo de cámara"; }
+  else if (d.conectado && !d.responde) { cl = "mal"; ic = "alerta"; tit = "El dron no contesta"; sub = "¿El PC sigue en el WiFi del dron? ¿El dron está prendido?"; }
+  else if (d.conectado && d.volando && d.tramo) { cl = "rec"; ic = d.tramo.movimiento; tit = `Recorrido · tramo ${d.tramo.indice + 1} de ${d.recorrido.length}`; sub = `${MOV[d.tramo.movimiento].txt}: ${fmt(d.tramo.transcurrido)} de ${d.tramo.segundos} s`; }
+  else if (d.conectado && d.volando) { cl = "rec"; ic = "despegue"; tit = d.en_aire ? "Despegando" : "Aterrizando"; sub = d.en_aire ? "Toque de despegue enviado" : "El dron baja solo; espera unos segundos"; }
+  else if (d.conectado && d.en_aire) { cl = "aire"; ic = "dron"; tit = "En el aire (manual)"; sub = d.manual_activo ? "Moviendo con el control manual" : "Quieto con el trim · aterriza con L"; }
+  else if (d.conectado) { cl = "listo"; ic = "dron"; tit = "En tierra · listo"; sub = c.auto && c.pausa > 0 ? `Pausa: siguiente vuelo automático en ${fmt(c.pausa, 0)} s` : `Trim: avance ${d.trim.pitch}, lado ${d.trim.roll}`; }
+  g.className = "estado-grande " + cl; $("#estado-ico").innerHTML = ico(ic);
+  $("#estado-titulo").textContent = tit; $("#estado-sub").textContent = sub;
+  $("#metricas").innerHTML = d.conectado ? `<span>En el aire esta sesión: <b class="mono">${mmss(e.aire_sesion)}</b></span><span>Enlace: <b class="mono">${fmt(d.enlace.tx, 0)}</b> paq/s · video <b class="mono">${fmt(d.enlace.video, 0)}</b>/s</span>` : "";
+  const listo = d.conectado && d.responde, ocupado = d.volando || d.en_aire;
+  $("#b-volar").disabled = !listo || ocupado || !activo.length;
+  $("#b-despegar").disabled = !listo || ocupado || d.toque_espera > 0;
+  $("#b-aterrizar").disabled = !d.conectado || d.toque_espera > 0;
+  $("#b-aterrizar").title = d.toque_espera > 0 ? `Espera ${fmt(d.toque_espera)} s (dos toques seguidos lo harían subir)` : "";
+  $("#b-paro").disabled = !d.conectado;
+  // progreso del recorrido
+  $("#progreso").innerHTML = d.volando && d.recorrido && d.recorrido.length ? d.recorrido.map((t, i) => {
+    const cur = d.tramo && d.tramo.indice === i, hecho = d.tramo ? i < d.tramo.indice : false;
+    const pct = cur ? Math.min(100, d.tramo.transcurrido / t.segundos * 100) : hecho ? 100 : 0;
+    return `<div class="paso ${cur ? "actual" : ""} ${hecho ? "hecho" : ""}"><span class="barra" style="width:${pct}%"></span>${movIco(t.movimiento)}
+      <span>${MOV[t.movimiento].txt}${t.movimiento !== "quieto" ? ` · fuerza ${t.fuerza}` : ""}</span><span class="mono">${t.segundos} s</span></div>`;
+  }).join("") : "";
+  const p = d.palancas || {roll: 128, pitch: 128, throttle: 128, yaw: 128};
+  stick($("#stick-izq"), p.yaw, p.throttle); stick($("#stick-der"), p.roll, p.pitch);
+  // video
+  let src = "", msg = "", icoV = "camara";
+  if (fuente === "webcam") {
+    if (c.activa) src = "/video"; msg = c.cargando ? "Encendiendo la cámara y cargando el detector…" : (c.error || "Cámara apagada. Elige el número y pulsa Encender cámara.");
+  } else {
+    if (d.conectado && d.video_dron) src = "/video_dron";
+    msg = !d.conectado ? "Conecta el dron para ver lo que ve su cámara." : "El dron todavía no manda video.";
+    icoV = "dron";
+  }
+  if (src !== srcVideo) { srcVideo = src; if (src) $("#video").src = src + "?t=" + Date.now(); else $("#video").removeAttribute("src"); }
+  const hayImagen = src && (fuente === "dron" || (!c.cargando && c.cuadro > 0));
+  $("#video-vacio").hidden = !!hayImagen; $("#video").style.visibility = hayImagen ? "visible" : "hidden";
+  $("#video-msg").textContent = msg; $("#video-ico").innerHTML = ico(icoV);
+  $("#cam-btn").textContent = c.activa ? "Apagar cámara" : "Encender cámara"; $("#cam-btn").className = "btn " + (c.activa ? "" : "azul");
+  $("#cam-btn").disabled = c.cargando;
+  $("#foto-btn").disabled = !hayImagen;
+  $("#video-etq").innerHTML = fuente === "webcam" && c.activa ? `<span class="etq">Gallinazos: <b>${c.n}</b></span>${c.n ? `<span class="etq">Confianza ${fmt(c.conf, 2)}</span>` : ""}${c.senal ? '<span class="etq senal">SEÑAL: DESPEGAR DRON</span>' : ""}` : "";
+  if (c.senal && !senalAntes) pitar(); senalAntes = c.senal;
+  if (!autoPendiente && document.activeElement !== $("#auto")) $("#auto").checked = c.auto;
+  $("#auto-caja").classList.toggle("on", c.auto);
+  const pz = $("#auto-pausa"); pz.hidden = !(c.auto && c.pausa > 0); pz.textContent = `pausa ${fmt(c.pausa, 0)} s`;
+  // registro
+  const firma = e.log.length + JSON.stringify(e.log.slice(-1));
+  if (firma !== ultimoLog) {
+    ultimoLog = firma;
+    $("#log").innerHTML = e.log.length ? e.log.map(l => `<div class="${l.tipo}"><span class="t">${l.hora}</span>  ${esc(l.texto)}</div>`).join("") : '<div class="t">Todavía no hay eventos.</div>';
+    $("#log").scrollTop = 1e6;
+  }
+  if ($("#v-recorridos").classList.contains("activa") && d.volando) dibujarMapa();
+  if (!$("#t-pitch").dataset.toc) { $("#t-pitch").value = e.trim.trim_pitch; $("#t-roll").value = e.trim.trim_roll; }
+}
+// Bucle de la página: pide el estado cada 0,4 s y redibuja.
+async function ciclo() {
+  try { pintarEstado(await api("/api/estado")); }
+  catch { chip("#chip-dron", "mal", "Plataforma cerrada"); document.body.classList.add("desconectado"); }
+  setTimeout(ciclo, 400);
+}
+setInterval(cargarBiblio, 15000);  // por si el recorrido activo se editó a mano
+
+// ---------------------------------------------------------------- acciones de vuelo
+$("#conectar").onclick = () => api("/api/conectar", {ip: $("#ip").value.trim()}).catch(() => {});
+$("#desconectar").onclick = () => api("/api/desconectar", {}).catch(() => {});
+$("#b-volar").onclick = async () => {
+  if (!await chequeo()) return;
+  if (!await modal(`${ico("despegue")} ¿Ejecutar el recorrido activo?`, `El dron va a despegar y hacer <b>${activo.length} tramos</b> (${fmt(segundosDe(activo))} s en el aire) y luego aterrizar solo.`, {si: "Despegar", peligro: true})) return;
+  api("/api/volar", {activo: true}).catch(() => {});
+};
+const despegar = async () => { if (!await chequeo()) return; api("/api/despegar", {}).catch(() => {}); };
+const aterrizar = () => api("/api/aterrizar", {}).catch(() => {});
+const parada = () => api("/api/emergencia", {}).then(() => toast("Parada de emergencia enviada", "error")).catch(() => {});
+$("#b-despegar").onclick = despegar; $("#b-aterrizar").onclick = aterrizar;
+$("#b-paro").onclick = parada; $("#paro-cab").onclick = parada;
+$("#cam-btn").onclick = () => (EST && EST.camara.activa ? api("/api/camara", {encender: false}) : api("/api/camara", {encender: true, indice: +$("#cam-indice").value})).catch(() => {});
+let autoPendiente = false;  // mientras se confirma, el refresco de pantalla no debe mover el interruptor
+$("#auto").onchange = async e => {
+  const quiere = e.target.checked; autoPendiente = true;
+  try {
+    if (quiere && !await chequeo()) { e.target.checked = false; return; }
+    await api("/api/auto", {activo: quiere}); e.target.checked = quiere;
+  } catch { e.target.checked = !quiere; }
+  finally { autoPendiente = false; }
+};
+$$("#fuente button").forEach(b => b.onclick = () => {
+  fuente = b.dataset.f; $$("#fuente button").forEach(x => x.classList.toggle("activa", x === b));
+  $("#ctrl-webcam").hidden = fuente !== "webcam";
+  $("#cam-sub").textContent = fuente === "webcam" ? "La webcam busca gallinazos con el modelo entrenado. Se confirma uno cuando aparece en 3 de los últimos 5 cuadros."
+    : "Lo que ve la cámara del propio dron (llega por el mismo WiFi). No se usa para detectar.";
+  if (EST) pintarEstado(EST);
+});
+$("#foto-btn").innerHTML = `${ico("foto")} Foto`;
+$("#foto-btn").onclick = () => api("/api/capturar", {fuente}).then(r => toast(`Foto guardada: ${r.archivo}`, "ok")).catch(() => {});
+$("#sonido").onchange = e => api("/api/config", {sonido: e.target.checked}).catch(() => {});
+
+// ---------------------------------------------------------------- control manual
+const TECLAS = {arrowup: ["pitch", 1], arrowdown: ["pitch", -1], arrowleft: ["roll", -1], arrowright: ["roll", 1],
+                w: ["throttle", 1], s: ["throttle", -1], a: ["yaw", -1], d: ["yaw", 1]};
+const pulsadas = new Set();
+const manualOn = () => $("#manual").checked;
+$("#manual").onchange = () => { $("#teclado").classList.toggle("bloqueo", !manualOn()); pulsadas.clear(); pintarTeclas(); };
+$("#fuerza-manual").oninput = e => $("#fm-val").textContent = e.target.value;
+function pintarTeclas() { $$(".tecla").forEach(t => t.classList.toggle("on", pulsadas.has(t.dataset.k))); }
+const enCampo = e => ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) && !["range", "checkbox"].includes(e.target.type);
+document.addEventListener("keydown", e => {
+  if (!$("#modal").hidden || enCampo(e) || !manualOn()) return;
+  const k = e.key.toLowerCase();
+  if (k === " ") { e.preventDefault(); parada(); return; }
+  if (k === "t" && !e.repeat) { despegar(); return; }
+  if (k === "l" && !e.repeat) { aterrizar(); return; }
+  if (TECLAS[k]) { e.preventDefault(); pulsadas.add(k); pintarTeclas(); }
+});
+document.addEventListener("keyup", e => { if (pulsadas.delete(e.key.toLowerCase())) pintarTeclas(); });
+window.addEventListener("blur", () => { pulsadas.clear(); pintarTeclas(); });
+$$(".tecla").forEach(t => {
+  t.onpointerdown = ev => { if (!manualOn()) return; t.setPointerCapture(ev.pointerId); pulsadas.add(t.dataset.k); pintarTeclas(); };
+  t.onpointerup = t.onpointercancel = () => { pulsadas.delete(t.dataset.k); pintarTeclas(); };
+});
+// Control manual: cada 100 ms, si hay teclas presionadas, manda la suma de las direcciones por la fuerza
+// elegida. Al soltar todo manda una orden en cero.
+let mandandoManual = false;
+setInterval(() => {
+  if (!manualOn() || !pulsadas.size) {
+    if (mandandoManual) { mandandoManual = false; fetch("/api/palancas", {method: "POST", headers: {"Content-Type": "application/json"}, body: '{"roll":0,"pitch":0,"throttle":0,"yaw":0}'}).catch(() => {}); }
+    return;
+  }
+  const f = +$("#fuerza-manual").value, p = {roll: 0, pitch: 0, throttle: 0, yaw: 0};
+  pulsadas.forEach(k => { const [eje, s] = TECLAS[k]; p[eje] += s * f; });
+  mandandoManual = true;
+  fetch("/api/palancas", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(p)}).catch(() => {});
+}, 100);
+
+// ---------------------------------------------------------------- historial
+const ETQ = {despegar: ["Despegue", "verde"], aterrizar: ["Aterrizaje automático", "ambar"], aterrizar_manual: ["Aterrizaje (tecla)", "ambar"],
+  aterrizar_emergencia: ["Aterrizaje de emergencia", "ambar"], apagar_manual: ["Parada de emergencia", "rojo"], apagar_emergencia: ["Parada de emergencia", "rojo"],
+  apagar_helices: ["Hélices apagadas", "rojo"], tramo: ["Tramo", "azul"], conectar: ["Conexión", ""], cerrar: ["Cierre", ""],
+  recorrido_terminado: ["Recorrido terminado", "verde"], vuelo_terminado: ["Vuelo terminado", "verde"], aterrizaje_confirmado: ["Aterrizaje confirmado", "verde"]};
+const RES = {"aterrizó solo": "verde", "aterrizó con ayuda": "ambar", "parada de emergencia": "rojo"};
+async function cargarHistorial() {
+  let h; try { h = await api("/api/historial"); } catch { return; }
+  const det = h.dias.reduce((a, d) => a + d.detecciones, 0);
+  $("#k-vuelos").textContent = h.total_vuelos; $("#k-vuelos2").textContent = `en ${h.dias.length} días con registros`;
+  $("#k-solos").textContent = h.total_vuelos ? `${Math.round(h.solos / h.total_vuelos * 100)} %` : "–";
+  $("#k-solos2").textContent = `${h.solos} de ${h.total_vuelos} vuelos, sin tocar nada`;
+  $("#k-aire").textContent = mmss(h.segundos_aire); $("#k-aire2").textContent = h.total_vuelos ? `${fmt(h.segundos_aire / h.total_vuelos)} s por vuelo` : "";
+  $("#k-det").textContent = det;
+  const l = [...h.latencias_ms].sort((a, b) => a - b);
+  $("#k-lat").textContent = l.length ? `${fmt(l[Math.floor(l.length / 2)], 0)} ms` : "–";
+  // gráfica
+  const W = 640, H = 260, m = {l: 34, r: 10, t: 12, b: 36}, dias = h.dias;
+  const bruto = Math.max(1, ...dias.map(d => Math.max(d.despegues, d.detecciones)));
+  const paso = Math.max(1, Math.ceil(bruto / 4)), max = paso * 4;
+  const bw = (W - m.l - m.r) / Math.max(1, dias.length), ah = H - m.t - m.b;
+  let s = "";
+  for (let i = 0; i <= 4; i++) { const y = m.t + ah * i / 4;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="#1a2530"/><text x="${m.l - 6}" y="${y + 4}" fill="#5d6d7d" font-size="11" text-anchor="end">${max - paso * i}</text>`; }
+  dias.forEach((d, i) => {
+    const x = m.l + i * bw, w = Math.min(22, bw / 3), hD = d.despegues / max * ah, hT = d.detecciones / max * ah;
+    s += `<rect x="${x + bw / 2 - w - 1}" y="${H - m.b - hD}" width="${w}" height="${hD}" rx="3" fill="#2ecc8f"><title>${d.fecha}: ${d.despegues} despegues</title></rect>`;
+    s += `<rect x="${x + bw / 2 + 1}" y="${H - m.b - hT}" width="${w}" height="${hT}" rx="3" fill="#4aa8ff"><title>${d.fecha}: ${d.detecciones} gallinazos confirmados</title></rect>`;
+    if (d.emergencias) s += `<circle cx="${x + bw / 2}" cy="${H - m.b + 9}" r="4" fill="#ff5c5c"><title>${d.emergencias} paradas de emergencia</title></circle>`;
+    s += `<text x="${x + bw / 2}" y="${H - 6}" fill="#8b9bab" font-size="11" text-anchor="middle">${d.fecha.slice(5).split("-").reverse().join("/")}</text>`;
+  });
+  if (!dias.length) s += `<text x="${W / 2}" y="${H / 2}" fill="#5d6d7d" text-anchor="middle">Todavía no hay registros</text>`;
+  $("#grafica").innerHTML = s;
+  const hora = t => (t || "").replace("T", " ").slice(0, 19);
+  $("#t-vuelos").innerHTML = h.resumen_vuelos.map(v => `<tr><td class="mono">${hora(v.inicio)}</td><td class="mono">${fmt(v.segundos)} s</td>
+    <td><span class="pill ${RES[v.resultado] || ""}">${esc(v.resultado)}</span></td><td>${esc(v.detalle || "–")}</td></tr>`).join("") || `<tr><td colspan="4" class="ayuda">Sin vuelos todavía</td></tr>`;
+  $("#t-det").innerHTML = h.detecciones.map(d => `<tr><td class="mono">${hora(d.fecha_hora)}</td><td>${esc(d.n)}</td><td class="mono">${esc(d.conf)}</td>
+    <td><span class="pill ${(d.accion || "").startsWith("despegue") ? "verde" : "azul"}">${esc(d.accion || "–")}</span></td></tr>`).join("") || `<tr><td colspan="4" class="ayuda">Sin detecciones</td></tr>`;
+  $("#t-vue").innerHTML = h.vuelos.map(v => { const [txt, col] = ETQ[v.evento] || [v.evento, ""];
+    return `<tr><td class="mono">${hora(v.fecha_hora)}</td><td><span class="pill ${col}">${esc(txt)}</span></td><td>${esc(v.detalle)}</td></tr>`; }).join("") || `<tr><td colspan="3" class="ayuda">Sin registros</td></tr>`;
+}
+$("#h-recargar").onclick = cargarHistorial;
+
+// ---------------------------------------------------------------- ajustes
+const CAMPOS = ["conf", "confirmar", "espera", "pausa", "imgsz", "toque", "fuerza_manual", "espacio", "vel_avance", "vel_lado", "vel_giro", "vel_altura"];
+function pintarConfig() {
+  CAMPOS.forEach(k => { const el = $("#c-" + k); if (el) el.value = CFG[k]; });
+  $("#c-conf-v").textContent = fmt(CFG.conf, 2); $("#c-fm-v").textContent = CFG.fuerza_manual;
+  $("#fuerza-manual").value = CFG.fuerza_manual; $("#fm-val").textContent = CFG.fuerza_manual;
+  $("#cam-indice").value = String(CFG.camara); $("#sonido").checked = !!CFG.sonido;
+  if (CFG.ip) $("#ip").value = CFG.ip;
+}
+$("#c-conf").oninput = e => $("#c-conf-v").textContent = fmt(e.target.value, 2);
+$("#c-fuerza_manual").oninput = e => $("#c-fm-v").textContent = e.target.value;
+async function guardarConfig(aviso = true) {
+  const datos = {}; CAMPOS.forEach(k => datos[k] = +$("#c-" + k).value);
+  try { await api("/api/config", datos); } catch { return; }
+  CFG = {...CFG, ...datos}; pintarConfig(); pintarEditor(); pintarBiblio(); pintarAuto();
+  if (aviso) toast("Ajustes guardados", "ok");
+}
+$("#c-guardar").onclick = () => guardarConfig();
+["conf", "confirmar", "espera", "pausa", "imgsz", "toque", "fuerza_manual"].forEach(k => $("#c-" + k).onchange = () => guardarConfig(false));
+$$("[data-t]").forEach(b => b.onclick = () => { const i = $("#t-" + b.dataset.t); i.value = (+i.value || 0) + +b.dataset.d; i.dataset.toc = 1; $("#t-pitch").dataset.toc = 1; });
+["#t-pitch", "#t-roll"].forEach(s => $(s).oninput = () => $("#t-pitch").dataset.toc = 1);
+$("#t-guardar").onclick = async () => {
+  try { await api("/api/trim", {pitch: +$("#t-pitch").value, roll: +$("#t-roll").value}); } catch { return; }
+  delete $("#t-pitch").dataset.toc; toast("Trim guardado", "ok"); pintarEditor();
+};
+
+// ---------------------------------------------------------------- inicio
+(async () => {
+  try { CFG = await api("/api/config"); } catch { CFG = {vel_avance: 1.5, vel_lado: 1.2, vel_giro: 120, vel_altura: .5, espacio: 3}; }
+  pintarConfig();
+  try { EST = await api("/api/estado"); } catch {}
+  await cargarBiblio();
+  edTramos = activo.map(t => ({...t})); pintarEditor();
+  ciclo();
+})();
+</script>
+</body>
+</html>

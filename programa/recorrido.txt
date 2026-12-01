@@ -1,0 +1,26 @@
+# RECORRIDO que hace el dron cada vez que la camara confirma un gallinazo.
+# El dron despega con un toque corto, hace estos tramos en orden y aterriza solo.
+#
+# Una linea por tramo:   movimiento   segundos   fuerza
+#   movimiento: adelante, atras, izquierda, derecha, subir, bajar, quieto,
+#               girar_izquierda, girar_derecha  (gira sobre si mismo)
+#   segundos:   cuanto dura el tramo (de 0 a 10)
+#   fuerza:     cuanto se corre la palanca, de 0 a 100 (100 = al tope). "quieto" no la usa.
+# La fuerza se suma al trim de ajustes.txt, que es lo que lo mantiene quieto.
+# Las lineas que empiezan con # no cuentan.
+#
+# Este recorrido hace un cuadrado avanzando SIEMPRE hacia adelante y girando 90 grados
+# a la izquierda en cada esquina. Al final queda mirando hacia donde empezo.
+#   - Si cada giro se queda corto (menos de un cuarto de vuelta): sube los segundos del giro.
+#   - Si se pasa: bajalos. Calibralo primero con un solo giro.
+#   - Si gira al reves (a la derecha): avisale a Manuel o usa girar_derecha.
+# El recorrido anterior quedo guardado en recorrido_anterior.txt
+
+quieto           3.0         # espera a que termine el despegue automatico
+#adelante         0.5   80    # lado 1
+#quieto           1.5
+girar_izquierda  1.0   80    # esquina: un cuarto de vuelta
+quieto           2.0
+girar_izquierda  1.0   80
+quieto           2.0
+

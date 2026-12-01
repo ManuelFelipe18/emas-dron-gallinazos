@@ -1,0 +1,23 @@
+# RECORRIDO que hace el dron cada vez que la camara confirma un gallinazo.
+# El dron despega con un toque corto, hace estos tramos en orden y aterriza solo.
+#
+# Una linea por tramo:   movimiento   segundos   fuerza
+#   movimiento: adelante, atras, izquierda, derecha, subir, bajar, quieto
+#   segundos:   cuanto dura el tramo (de 0 a 10)
+#   fuerza:     cuanto se corre la palanca, de 0 a 100 (100 = al tope). "quieto" no la usa.
+# La fuerza se suma al trim de ajustes.txt, que es lo que lo mantiene quieto.
+# Las lineas que empiezan con # no cuentan.
+#
+# Para ir mas lejos: sube los segundos o la fuerza de "adelante".
+# Si no vuelve al punto de partida: sube o baja la fuerza de "atras".
+
+quieto     2.0   # espera a que termine el despegue automatico
+subir      1.0   50    
+adelante   3.0   70
+quieto     2.0
+izquierda  3.0   70
+quieto     2.0          # frena
+atras      10.0   100
+quieto     2.0
+derecha    3.0   70
+quieto     3.0          # frena antes de aterrizar
