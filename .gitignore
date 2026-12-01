@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+
+# Archivos que crea cada PC al usar el kit
+programa/python_ruta.txt
+programa/camara.txt
+programa/plataforma.json
+
+# Fotos de las pruebas (pueden mostrar personas) y archivos de diagnóstico
+resultados/capturas/*.jpg
+resultados/negativos/
+resultados/foto_desde_el_dron.jpg
+resultados/verificacion_*.txt
+
+# Pesos que descarga ultralytics y salidas de un entrenamiento local
+*.pt
+!programa/modelos/gallinazo.pt
+entrenamiento/progreso.log
+entrenamiento/modelos/
+entrenamiento/entrenamiento/
